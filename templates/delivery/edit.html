@@ -1,0 +1,27 @@
+{% extends LAYOUT %}
+{% block title %}{% if log %}Edit delivery{% else %}Record delivery{% endif %}{% endblock %}
+{% block topbar_title %}{% if log %}Edit delivery #{{ log.pk }}{% else %}Record delivery{% endif %}{% endblock %}
+{% block mobile_title %}Edit delivery{% endblock %}
+{% block content %}
+<div class="form-wrap">
+  <div class="page-head">
+    <div>
+      {% if user.is_admin_role %}
+        {% if log %}<a class="back-link" href="{% url 'delivery:shop_day' log.shop_id log.delivery_date|date:'Y-m-d' %}">{% icon "left" %} Back</a>
+        {% else %}<a class="back-link" href="{% url 'delivery:summary' %}">{% icon "left" %} Back</a>{% endif %}
+      {% else %}<a class="back-link" href="{% url 'delivery:home' %}">{% icon "left" %} Back</a>{% endif %}
+      <h1>{% if log %}Edit delivery{% else %}Record delivery{% endif %}</h1>
+      {% if log %}<div class="sub">Originally recorded {{ log.created_at|date:"d M Y, h:i:s A" }}. Every change is logged with a timestamp for CCTV checks.</div>{% endif %}
+    </div>
+  </div>
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}
+    <div class="card-body">
+      {% include "delivery/_form_body.html" %}
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">{% icon "check" %} Save</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

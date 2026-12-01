@@ -1,0 +1,128 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Profit & loss{% endblock %}
+{% block topbar_title %}Profit & loss{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Profit &amp; loss</h1>
+    <div class="sub">{{ s.start|date:"d M Y" }} – {{ s.end|date:"d M Y" }} · do sales cover expenses and salaries?</div>
+  </div>
+  <div class="actions">
+    {% if month %}
+    <div class="date-nav">
+      <a class="btn btn-ghost btn-sm btn-icon" href="?month={{ prev_month }}">{% icon "left" %}</a>
+      <form method="get" style="display:inline-flex"><input type="month" name="month" value="{{ month }}" onchange="this.form.submit()"></form>
+      <a class="btn btn-ghost btn-sm btn-icon" href="?month={{ next_month }}">{% icon "right" %}</a>
+    </div>
+    {% endif %}
+    <form method="get" class="filters">
+      <input class="input" type="date" name="start" value="{{ s.start|date:'Y-m-d' }}" aria-label="From">
+      <input class="input" type="date" name="end" value="{{ s.end|date:'Y-m-d' }}" aria-label="To">
+      <button class="btn" type="submit">Custom range</button>
+    </form>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi tone-success"><span class="ico">{% icon "trend-up" %}</span><div class="label">Total sales</div><div class="value">{{ s.total_sales|inr }}</div><div class="meta">{{ s.pieces_sold|num }} pieces delivered</div></div>
+  <div class="kpi tone-info"><span class="ico">{% icon "rupee" %}</span><div class="label">Total income / inflow</div><div class="value">{{ s.total_income|inr }}</div><div class="meta">incl. {{ s.other_income|inr }} other income</div></div>
+  <div class="kpi tone-warning"><span class="ico">{% icon "box" %}</span><div class="label">Total expenses</div><div class="value">{{ s.total_expenses|inr }}</div><div class="meta">raw material + vehicle/operational</div></div>
+  <div class="kpi tone-danger"><span class="ico">{% icon "wallet" %}</span><div class="label">Salary outflow</div><div class="value">{{ s.salary_cost|inr }}</div><div class="meta">{{ s.salary_due|inr }} still unpaid</div></div>
+  <div class="kpi hero"><span class="ico">{% if s.is_profit %}{% icon "trend-up" %}{% else %}{% icon "trend-down" %}{% endif %}</span>
+    <div class="label">Net {% if s.is_profit %}profit{% else %}loss{% endif %}</div><div class="value">{{ s.net|inr }}</div>
+    <div class="meta">{% if s.margin is not None %}{{ s.margin }}% of income{% else %}no income yet{% endif %}</div></div>
+</div>
+
+{% if not s.is_profit %}
+<div class="callout danger mb-2">{% icon "alert" %} <span>Sales and income do <strong>&nbsp;not&nbsp;</strong> cover expenses and salaries for this period — a shortfall of {{ s.net|absval|inr }}.</span></div>
+{% endif %}
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head"><div><h2>Daily sales vs spend</h2><div class="sub">Spend = raw materials + vehicle/operational expenses (salaries excluded)</div></div></div>
+    <div class="card-body"><canvas id="pnlChart" height="130"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Statement</h2></div>
+    <div class="card-body stat-list">
+      <div class="stat-row"><span class="k">Sales (deliveries)</span><span class="v">{{ s.total_sales|inr }}</span></div>
+      <div class="stat-row"><span class="k">Other income</span><span class="v">{{ s.other_income|inr }}</span></div>
+      <div class="stat-row"><span class="k strong">Total income</span><span class="v">{{ s.total_income|inr }}</span></div>
+      <div class="stat-row"><span class="k">Raw materials</span><span class="v text-danger">−{{ s.raw_material_total|inr }}</span></div>
+      {% for label, value in s.expense_groups %}<div class="stat-row"><span class="k">{{ label }}</span><span class="v text-danger">−{{ value|inr }}</span></div>{% endfor %}
+      <div class="stat-row"><span class="k">Salaries (net paid + due)</span><span class="v text-danger">−{{ s.salary_net|inr }}</span></div>
+      <div class="stat-row"><span class="k small muted">&nbsp;&nbsp;↳ of which unpaid drafts</span><span class="v small muted">{{ s.salary_due|inr }}</span></div>
+      <div class="stat-row"><span class="k">Advances recovered in salary</span><span class="v text-danger">−{{ s.advance_recovered|inr }}</span></div>
+      <div class="stat-row total"><span class="k">Net {% if s.is_profit %}profit{% else %}loss{% endif %}</span><span class="v {% if s.is_profit %}text-success{% else %}text-danger{% endif %}">{{ s.net|inr }}</span></div>
+      <p class="small muted mt-1 mb-0">Cash advances given this period: {{ s.advances_given|inr }} (recovered later from salary, so not counted twice).</p>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-3">
+  <div class="card">
+    <div class="card-head"><h2>Where the money went</h2></div>
+    <div class="card-body"><canvas id="spendChart" height="220"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Sales by product</h2></div>
+    <div class="card-body stat-list">
+      {% for p in s.sales_by_product %}<div class="stat-row"><span class="k">{{ p.product__name }}<br><span class="small muted">{{ p.pieces|num }} pcs</span></span><span class="v">{{ p.amount|inr }}</span></div>
+      {% empty %}<p class="muted mb-0">No sales.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Top shops</h2></div>
+    <div class="card-body stat-list">
+      {% for p in s.sales_by_shop %}<div class="stat-row"><span class="k">{{ p.shop__name }}</span><span class="v">{{ p.amount|inr }}</span></div>
+      {% empty %}<p class="muted mb-0">No sales.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h2>Raw materials</h2><a class="btn btn-sm" href="{% url 'finance:material_list' %}{% if month %}?month={{ month }}{% endif %}">Details</a></div>
+    <div class="card-body stat-list">
+      {% for r in s.raw_by_material %}<div class="stat-row"><span class="k">{{ r.material__name }} <span class="small muted">{{ r.qty|floatformat:"-2" }} {{ r.unit }}</span></span><span class="v">{{ r.amount|default:0|inr }}</span></div>
+      {% empty %}<p class="muted mb-0">No raw material purchases.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Expenses by category</h2><a class="btn btn-sm" href="{% url 'finance:expense_list' %}{% if month %}?month={{ month }}{% endif %}">Details</a></div>
+    <div class="card-body stat-list">
+      {% for label, amount in s.expense_by_category %}<div class="stat-row"><span class="k">{{ label }}</span><span class="v">{{ amount|inr }}</span></div>
+      {% empty %}<p class="muted mb-0">No expenses.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  if (!window.Chart) return;
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  const series = {{ series_json|safe }};
+  const breakdown = {{ breakdown_json|safe }};
+  new Chart(document.getElementById("pnlChart"), {
+    type: "line",
+    data: { labels: series.labels, datasets: [
+      { label: "Sales", data: series.sales, borderColor: "#15803d", backgroundColor: "rgba(21,128,61,.12)", fill: true, tension: .35, pointRadius: 2 },
+      { label: "Spend", data: series.spend, borderColor: "#c2410c", backgroundColor: "rgba(194,65,12,.08)", fill: true, tension: .35, pointRadius: 2 },
+    ]},
+    options: { interaction: { mode: "index", intersect: false }, plugins: { legend: { position: "bottom", labels: { usePointStyle: true } } },
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: "#f2ece3" },
+        ticks: { callback: (v) => "₹" + Number(v).toLocaleString("en-IN") } } } },
+  });
+  const nonZero = breakdown.filter((b) => b.value > 0);
+  new Chart(document.getElementById("spendChart"), {
+    type: "doughnut",
+    data: { labels: nonZero.map((b) => b.label), datasets: [{ data: nonZero.map((b) => b.value),
+      backgroundColor: ["#f59e0b", "#c2410c", "#1d5bd8", "#7c3aed", "#15803d", "#857868"], borderWidth: 0 }] },
+    options: { cutout: "62%", plugins: { legend: { position: "bottom", labels: { usePointStyle: true } } } },
+  });
+})();
+</script>
+{% endblock %}

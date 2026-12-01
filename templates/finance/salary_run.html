@@ -1,0 +1,86 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Salary run{% endblock %}
+{% block topbar_title %}Salary run{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Salary run</h1>
+    <div class="sub">{{ period_label }}</div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'finance:salary_list' %}">{% icon "history" %} All records</a>
+    <a class="btn" href="{% url 'finance:advance_create' %}">{% icon "coins" %} Record advance</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body" style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;justify-content:space-between">
+    <div class="date-nav">
+      <a class="btn btn-ghost btn-sm btn-icon" href="?month={{ prev_month }}&cycle={{ cycle }}">{% icon "left" %}</a>
+      <form method="get" style="display:inline-flex;align-items:center">
+        <input type="hidden" name="cycle" value="{{ cycle }}">
+        <input type="month" name="month" value="{{ month }}" onchange="this.form.submit()">
+      </form>
+      <a class="btn btn-ghost btn-sm btn-icon" href="?month={{ next_month }}&cycle={{ cycle }}">{% icon "right" %}</a>
+    </div>
+    <div class="chips">
+      {% for value, label in cycles %}<a class="chip {% if value == cycle %}active{% endif %}" href="?month={{ month }}&cycle={{ value }}">{{ label }}</a>{% endfor %}
+    </div>
+  </div>
+</div>
+
+{% if cycle == "3" and end.day == 31 %}
+<div class="callout mt-2">{% icon "calendar" %} <span>This month has 31 days, so the final 10-day cycle runs <strong>&nbsp;21–31 (11 days)</strong>. Staff whose profile does not pay the 31st are paid for 10 days.</span></div>
+{% endif %}
+
+<div class="kpis mt-2">
+  <div class="kpi"><span class="ico">{% icon "users" %}</span><div class="label">Staff on this cycle</div><div class="value">{{ rows|length }}</div><div class="meta">{{ missing }} not yet processed</div></div>
+  <div class="kpi tone-info"><span class="ico">{% icon "rupee" %}</span><div class="label">Gross base pay</div><div class="value">{{ totals.base|inr }}</div></div>
+  <div class="kpi tone-warning"><span class="ico">{% icon "coins" %}</span><div class="label">Advance recovery</div><div class="value">{{ totals.advance|inr }}</div></div>
+  <div class="kpi hero"><span class="ico">{% icon "wallet" %}</span><div class="label">Net payout</div><div class="value">{{ totals.net|inr }}</div></div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <h2>{% if cycle == "M" %}Monthly staff{% else %}10-day cycle staff{% endif %}</h2>
+    {% if missing %}
+    <form method="post" data-confirm="Create draft salary records for {{ missing }} staff?">{% csrf_token %}
+      <button class="btn btn-primary" type="submit">{% icon "plus" %} Create {{ missing }} draft{{ missing|pluralize }}</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="table-wrap">
+    <table class="table table-cards">
+      <thead><tr><th>Staff</th><th class="num">Days</th><th class="num">Base pay</th><th class="num">Outstanding adv.</th><th class="num">Advance cut</th><th class="num">Net pay</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td data-label="Staff"><a class="row-link" href="{% url 'finance:staff_detail' row.staff.pk %}">{{ row.staff.full_name }}</a><div class="small muted">{{ row.calc.notes|join:" · " }}</div></td>
+          <td class="num" data-label="Days">{% if row.record %}{{ row.record.payable_days|floatformat:"-1" }}{% else %}{{ row.calc.payable_days|floatformat:"-1" }}{% endif %} / {{ row.calc.period_days }}</td>
+          <td class="num" data-label="Base pay">{% if row.record %}{{ row.record.base_amount|inr }}{% else %}{{ row.calc.base_amount|inr }}{% endif %}</td>
+          <td class="num" data-label="Outstanding adv.">{% if row.outstanding > 0 %}<span class="text-warning">{{ row.outstanding|inr }}</span>{% else %}—{% endif %}</td>
+          <td class="num" data-label="Advance cut">{% if row.record %}{{ row.record.advance_deduction|inr }}{% else %}{{ row.suggested|inr }}{% endif %}</td>
+          <td class="num strong" data-label="Net pay">{% if row.record %}{{ row.record.net_pay|inr }}{% else %}{{ row.net|inr }}{% endif %}</td>
+          <td data-label="Status">{% if row.record %}<span class="badge badge-{{ row.record.status }}">{{ row.record.get_status_display }}</span>{% else %}<span class="badge badge-muted">Not processed</span>{% endif %}</td>
+          <td class="right nowrap" data-label="">
+            {% if row.record %}
+              {% if row.record.status == "draft" %}
+                <a class="btn btn-sm" href="{% url 'finance:salary_edit' row.record.pk %}">{% icon "edit" %}</a>
+                <form method="post" action="{% url 'finance:salary_mark_paid' row.record.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="back" value="run">
+                  <button class="btn btn-sm btn-success" type="submit">{% icon "check" %} Paid</button></form>
+              {% else %}
+                <a class="btn btn-sm" href="{% url 'finance:salary_payslip' row.record.pk %}">{% icon "file" %} Slip</a>
+              {% endif %}
+            {% else %}
+              <a class="btn btn-sm btn-primary" href="{% url 'finance:salary_create' row.staff.pk %}?month={{ month }}&cycle={{ cycle }}">{% icon "wallet" %} Process</a>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8"><div class="empty">{% icon "users" %}<h3>No active staff on this cycle</h3><a href="{% url 'finance:staff_create' %}">Add a staff pay profile</a></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

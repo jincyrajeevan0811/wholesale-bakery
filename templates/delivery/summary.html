@@ -1,0 +1,71 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Deliveries{% endblock %}
+{% block topbar_title %}Delivery summary{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Deliveries</h1>
+    <div class="sub">{{ day|date:"l, d F Y" }} · combined per shop — open a shop to see every drop with its exact time</div>
+  </div>
+  <div class="actions">
+    {% include "partials/date_nav.html" %}
+    <a class="btn btn-primary" href="{% url 'delivery:create_admin' %}?date={{ day|date:'Y-m-d' }}">{% icon "plus" %} Record delivery</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi hero"><span class="ico">{% icon "rupee" %}</span><div class="label">Sales value</div><div class="value">{{ totals.amount|default:0|inr }}</div><div class="meta">{{ per_shop|length }} shops</div></div>
+  <div class="kpi"><span class="ico">{% icon "truck" %}</span><div class="label">Drops</div><div class="value">{{ totals.drops|default:0 }}</div>{% if voided %}<div class="meta">{{ voided }} voided (excluded)</div>{% endif %}</div>
+  <div class="kpi tone-info"><span class="ico">{% icon "package" %}</span><div class="label">Packets + loose</div><div class="value">{{ totals.packets|default:0|num }}</div><div class="meta">+ {{ totals.loose|default:0|num }} loose pieces</div></div>
+  <div class="kpi tone-success"><span class="ico">{% icon "layers" %}</span><div class="label">Total pieces</div><div class="value">{{ totals.pieces|default:0|num }}</div></div>
+</div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head">
+      <h2>By shop</h2>
+      <form class="filters" method="get">
+        <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+        <select class="input select" name="route" onchange="this.form.submit()">
+          <option value="">All routes</option>
+          {% for r in routes %}<option value="{{ r }}" {% if r == route %}selected{% endif %}>{{ r }}</option>{% endfor %}
+        </select>
+      </form>
+    </div>
+    <div class="table-wrap">
+      <table class="table table-cards">
+        <thead><tr><th>Shop</th><th class="num">Drops</th><th class="num">Packets</th><th class="num">Loose</th><th class="num">Pieces</th><th class="num">Amount</th><th></th></tr></thead>
+        <tbody>
+        {% for s in per_shop %}
+          <tr>
+            <td data-label="Shop"><a class="row-link" href="{% url 'delivery:shop_day' s.shop_id day|date:'Y-m-d' %}">{{ s.shop__name }}</a><div class="small muted">{{ s.shop__route|default:"" }}{% if s.shop__area %} · {{ s.shop__area }}{% endif %}</div></td>
+            <td class="num" data-label="Drops">{{ s.drops }}</td>
+            <td class="num strong" data-label="Packets">{{ s.packets|num }}</td>
+            <td class="num" data-label="Loose">{{ s.loose|num }}</td>
+            <td class="num" data-label="Pieces">{{ s.pieces|num }}</td>
+            <td class="num" data-label="Amount">{{ s.amount|inr }}</td>
+            <td class="right" data-label=""><a class="btn btn-sm" href="{% url 'delivery:shop_day' s.shop_id day|date:'Y-m-d' %}">{% icon "clock" %} Times</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7"><div class="empty">{% icon "truck" %}<h3>No deliveries on this day</h3></div></td></tr>
+        {% endfor %}
+        </tbody>
+        {% if per_shop %}
+        <tfoot><tr><td data-label="">Total</td><td class="num" data-label="Drops">{{ totals.drops }}</td><td class="num" data-label="Packets">{{ totals.packets|num }}</td><td class="num" data-label="Loose">{{ totals.loose|num }}</td><td class="num" data-label="Pieces">{{ totals.pieces|num }}</td><td class="num" data-label="Amount">{{ totals.amount|inr }}</td><td></td></tr></tfoot>
+        {% endif %}
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>By product</h2></div>
+    <div class="card-body stat-list">
+      {% for p in per_product %}
+        <div class="stat-row"><span class="k"><strong>{{ p.product__name }}</strong><br><span class="small muted">{{ p.pieces|pkts:p.product__pieces_per_packet }}</span></span><span class="v right">{{ p.pieces|num }} pcs<br><span class="small muted">{{ p.amount|inr }}</span></span></div>
+      {% empty %}
+        <p class="muted mb-0">Nothing delivered.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Production entry #{{ log.pk }}{% endblock %}
+{% block topbar_title %}Production entry #{{ log.pk }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'production:log_list' %}?date={{ log.production_date|date:'Y-m-d' }}">{% icon "left" %} Production board</a>
+    <h1>{{ log.quantity_pieces|num }} pcs · {{ log.product.name }}</h1>
+    <div class="sub">{{ log.master.display_name }} · {{ log.get_shift_display }} · {{ log.production_date|date:"D, d M Y" }}</div>
+  </div>
+  <div class="actions"><span class="badge badge-{{ log.status }}">{{ log.get_status_display }}</span>
+    <a class="btn" href="{% url 'production:log_edit' log.pk %}">{% icon "edit" %} Edit</a></div>
+</div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head"><h2>{% icon "camera" %} Proof</h2></div>
+    <div class="card-body">
+      {% if log.proof_image %}
+        <a href="{% url 'production:proof' log.pk %}" target="_blank" rel="noopener"><img class="proof-thumb" src="{% url 'production:proof' log.pk %}" alt="Proof photo"></a>
+      {% else %}
+        <div class="empty">{% icon "camera" %}<h3>No photo attached</h3></div>
+      {% endif %}
+      {% if log.proof_note %}<div class="callout mt-2">{% icon "file" %} <span>{{ log.proof_note|linebreaksbr }}</span></div>{% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-head"><h2>Verification</h2></div>
+      <div class="card-body">
+        <form method="post" action="{% url 'production:log_review' log.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="detail">
+          <div class="form-grid one">
+            {% include "partials/field.html" with field=review_form.review_note %}
+          </div>
+          <div class="actions mt-2">
+            <button class="btn btn-success" name="status" value="verified" type="submit" data-no-lock>{% icon "check" %} Verify</button>
+            <button class="btn btn-danger" name="status" value="rejected" type="submit" data-no-lock>{% icon "x" %} Reject</button>
+            {% if log.status != "pending" %}<button class="btn btn-ghost" name="status" value="pending" type="submit" data-no-lock>Reset to pending</button>{% endif %}
+          </div>
+        </form>
+        {% if log.verified_by %}<p class="small muted mt-2 mb-0">{{ log.get_status_display }} by {{ log.verified_by.display_name }} on {{ log.verified_at|date:"d M Y, h:i A" }}{% if log.review_note %} – “{{ log.review_note }}”{% endif %}</p>{% endif %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Details</h2></div>
+      <div class="card-body stat-list">
+        <div class="stat-row"><span class="k">Pieces</span><span class="v">{{ log.quantity_pieces|num }} ({{ log.packets_display }})</span></div>
+        <div class="stat-row"><span class="k">Batch / slip</span><span class="v">{{ log.batch_no|default:"—" }}</span></div>
+        <div class="stat-row"><span class="k">Target that day</span><span class="v">{% if log.target_pieces_snapshot %}{{ log.target_pieces_snapshot|num }} pcs{% else %}—{% endif %}</span></div>
+        <div class="stat-row"><span class="k">Logged at</span><span class="v mono">{{ log.created_at|date:"d M Y, h:i:s A" }}</span></div>
+        <div class="stat-row"><span class="k">Last updated</span><span class="v mono">{{ log.updated_at|date:"d M Y, h:i:s A" }}</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

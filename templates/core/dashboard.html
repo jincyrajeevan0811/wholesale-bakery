@@ -1,0 +1,150 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block topbar_title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">{{ day|date:"l, d F Y" }}</div>
+    <h1>Good {% now "G" as hour %}{% if hour|add:0 < 12 %}morning{% elif hour|add:0 < 17 %}afternoon{% else %}evening{% endif %}, {{ user.first_name|default:user.username }}</h1>
+    <div class="sub">Here's how today's production and deliveries are tracking.</div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'delivery:summary' %}">{% icon "truck" %} Deliveries</a>
+    <a class="btn btn-primary" href="{% url 'stock:reconcile' %}">{% icon "clipboard" %} Nightly closing</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi hero">
+    <span class="ico">{% icon "rupee" %}</span>
+    <div class="label">Sales today</div>
+    <div class="value">{{ sales_today|inr }}</div>
+    <div class="meta">{{ delivery_totals.drops|default:0 }} drops · {{ shops_served }}/{{ active_shops }} shops served</div>
+  </div>
+  <div class="kpi">
+    <span class="ico">{% icon "flame" %}</span>
+    <div class="label">Produced today</div>
+    <div class="value">{{ production.produced|default:0|num }}</div>
+    <div class="meta">of {{ total_target|num }} target · {{ production.produced|percent_of:total_target }}%</div>
+  </div>
+  <div class="kpi tone-info">
+    <span class="ico">{% icon "truck" %}</span>
+    <div class="label">Delivered today (pcs)</div>
+    <div class="value">{{ delivery_totals.pieces|default:0|num }}</div>
+    <div class="meta">{{ delivery_totals.packets|default:0|num }} pkt + {{ delivery_totals.loose|default:0|num }} loose</div>
+  </div>
+  <div class="kpi {% if production.pending %}tone-warning{% else %}tone-success{% endif %}">
+    <span class="ico">{% icon "shield" %}</span>
+    <div class="label">Proofs awaiting review</div>
+    <div class="value">{{ production.pending|default:0 }}</div>
+    <div class="meta"><a href="{% url 'production:log_list' %}?status=pending">Review now →</a></div>
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head"><div><h2>Last 14 days</h2><div class="sub">Pieces produced vs delivered</div></div></div>
+    <div class="card-body"><canvas id="trendChart" height="120"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h2>Month to date</h2><div class="sub">{{ mtd.start|date:"d M" }} – {{ mtd.end|date:"d M" }}</div></div>
+      <a class="btn btn-sm" href="{% url 'finance:pnl' %}">P&amp;L {% icon "right" %}</a></div>
+    <div class="card-body stat-list">
+      <div class="stat-row"><span class="k">Sales</span><span class="v">{{ mtd.total_sales|inr }}</span></div>
+      <div class="stat-row"><span class="k">Other income</span><span class="v">{{ mtd.other_income|inr }}</span></div>
+      <div class="stat-row"><span class="k">Raw materials</span><span class="v text-danger">−{{ mtd.raw_material_total|inr }}</span></div>
+      <div class="stat-row"><span class="k">Vehicle &amp; operational</span><span class="v text-danger">−{{ mtd.operational_total|inr }}</span></div>
+      <div class="stat-row"><span class="k">Salaries</span><span class="v text-danger">−{{ mtd.salary_cost|inr }}</span></div>
+      <div class="stat-row total"><span class="k strong">{% if mtd.is_profit %}Profit{% else %}Loss{% endif %}</span>
+        <span class="v {% if mtd.is_profit %}text-success{% else %}text-danger{% endif %}">{{ mtd.net|inr }}</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head">
+      <div><h2>Master targets today</h2><div class="sub">Pending + verified pieces against each master's daily target</div></div>
+      <a class="btn btn-sm" href="{% url 'production:log_list' %}">Production board {% icon "right" %}</a>
+    </div>
+    <div class="table-wrap">
+      <table class="table table-cards">
+        <thead><tr><th>Master</th><th class="num">Target</th><th class="num">Produced</th><th style="width:34%">Progress</th></tr></thead>
+        <tbody>
+        {% for row in board %}
+          <tr>
+            <td data-label="Master"><strong>{{ row.master.display_name }}</strong>{% if row.total_pending %}<div class="small text-warning">{{ row.total_pending|num }} pcs pending proof</div>{% endif %}</td>
+            <td class="num" data-label="Target">{{ row.total_target|num }}</td>
+            <td class="num" data-label="Produced">{{ row.total_produced|num }}</td>
+            <td data-label="Progress">
+              <div style="display:flex;align-items:center;gap:.6rem;width:100%">
+                <div class="progress {% if row.percent >= 100 %}done{% endif %}" style="flex:1"><span style="width:{% if row.percent > 100 %}100{% else %}{{ row.percent }}{% endif %}%"></span></div>
+                <span class="small strong" style="width:3rem;text-align:right">{{ row.percent }}%</span>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4"><div class="empty">{% icon "users" %}<h3>No masters yet</h3><a href="{% url 'accounts:user_create' %}?role=master">Add a master</a></div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Latest deliveries</h2><a class="btn btn-sm" href="{% url 'delivery:summary' %}">All {% icon "right" %}</a></div>
+    {% for d in recent %}
+      <a class="list-tile" style="color:inherit" href="{% url 'delivery:shop_day' d.shop_id d.delivery_date|date:'Y-m-d' %}">
+        <span class="tile-ico">{% icon "truck" %}</span>
+        <span class="grow">
+          <span class="title">{{ d.shop.name }}</span>
+          <span class="meta" style="display:block">{{ d.display_quantity }} {{ d.product.name }} · {{ d.delivery_boy.display_name }}</span>
+        </span>
+        <span class="right"><strong class="mono">{{ d.created_at|date:"h:i A" }}</strong><div class="meta">{{ d.created_at|date:"d M" }}</div></span>
+      </a>
+    {% empty %}
+      <div class="empty">{% icon "truck" %}<h3>No deliveries yet</h3></div>
+    {% endfor %}
+  </div>
+</div>
+
+{% if recent_shortages %}
+<div class="card">
+  <div class="card-head"><h2>Recent shortages</h2><a class="btn btn-sm" href="{% url 'stock:list' %}">Closing history {% icon "right" %}</a></div>
+  <div class="table-wrap"><table class="table table-cards">
+    <thead><tr><th>Date</th><th>Product</th><th class="num">Shortage</th><th class="num">Value</th></tr></thead>
+    <tbody>{% for r in recent_shortages %}
+      <tr><td data-label="Date">{{ r.date|date:"d M Y" }}</td><td data-label="Product">{{ r.product }}</td>
+        <td class="num text-danger strong" data-label="Shortage">{{ r.shortage_pieces|num }} pcs</td><td class="num" data-label="Value">{{ r.shortage_value|inr }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    const data = {{ trend_json|safe }};
+    const el = document.getElementById("trendChart");
+    if (!el || !window.Chart) return;
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    new Chart(el, {
+      type: "bar",
+      data: {
+        labels: data.labels,
+        datasets: [
+          { label: "Produced", data: data.produced, backgroundColor: "#f59e0b", borderRadius: 6, maxBarThickness: 22 },
+          { label: "Delivered", data: data.delivered, backgroundColor: "#c2410c", borderRadius: 6, maxBarThickness: 22 },
+        ],
+      },
+      options: {
+        responsive: true, interaction: { mode: "index", intersect: false },
+        plugins: { legend: { position: "bottom", labels: { usePointStyle: true } } },
+        scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: "#f2ece3" } } },
+      },
+    });
+  })();
+</script>
+{% endblock %}

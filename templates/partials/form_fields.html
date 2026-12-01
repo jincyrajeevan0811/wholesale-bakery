@@ -1,0 +1,5 @@
+{% if form.non_field_errors %}<div class="non-field-errors">{{ form.non_field_errors }}</div>{% endif %}
+{% for hidden in form.hidden_fields %}{{ hidden }}{% for e in hidden.errors %}<div class="non-field-errors">{{ hidden.label }}: {{ e }}</div>{% endfor %}{% endfor %}
+<div class="form-grid {{ grid_class|default:'' }}">
+  {% for field in form.visible_fields %}{% include "partials/field.html" %}{% endfor %}
+</div>

@@ -1,0 +1,6 @@
+<div class="date-nav no-print">
+  <a class="btn btn-ghost btn-sm btn-icon" href="{% qs date=prev_day|date:'Y-m-d' %}" title="Previous day">{% icon "left" %}</a>
+  <input type="date" value="{{ day|date:'Y-m-d' }}" data-nav-param="date" aria-label="Choose date">
+  <a class="btn btn-ghost btn-sm btn-icon" href="{% qs date=next_day|date:'Y-m-d' %}" title="Next day">{% icon "right" %}</a>
+  {% if day != TODAY %}<a class="btn btn-sm" href="{% qs date=TODAY|date:'Y-m-d' %}">Today</a>{% endif %}
+</div>

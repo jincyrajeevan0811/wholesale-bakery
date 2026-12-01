@@ -1,0 +1,46 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Products{% endblock %}
+{% block topbar_title %}Products & packaging{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Products &amp; packaging</h1><div class="sub">Pieces per packet and pricing drive every calculation in the system.</div></div>
+  <a class="btn btn-primary" href="{% url 'catalog:product_create' %}">{% icon "plus" %} Add product</a>
+</div>
+
+<div class="grid grid-3">
+  {% for p in products %}
+  <div class="card">
+    <div class="card-body">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem">
+        <div style="display:flex;gap:.75rem;align-items:center">
+          <span class="tile-ico">{% icon "package" "i-lg" %}</span>
+          <div>
+            <h2>{{ p.name }}</h2>
+            <div class="small muted mono">{{ p.code }}</div>
+          </div>
+        </div>
+        <div class="chips">
+          {% if p.is_default %}<span class="badge badge-info plain">Default</span>{% endif %}
+          {% if p.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-muted">Inactive</span>{% endif %}
+        </div>
+      </div>
+      {% if p.description %}<p class="muted small mt-1">{{ p.description }}</p>{% endif %}
+      <div class="stat-list mt-2">
+        <div class="stat-row"><span class="k">Pieces per packet</span><span class="v">{{ p.pieces_per_packet }}</span></div>
+        <div class="stat-row"><span class="k">Packet rate</span><span class="v">{{ p.effective_packet_price|inr }}</span></div>
+        <div class="stat-row"><span class="k">Loose piece rate</span><span class="v">{{ p.effective_piece_price|inr }}{% if p.price_per_piece is None %} <span class="muted small">(derived)</span>{% endif %}</span></div>
+      </div>
+      {% widthratio p.pieces_per_packet 1 10 as ten_packets %}<div class="callout mt-2 small">Example: 10 pkt × {{ p.pieces_per_packet }} + 10 loose = <strong>&nbsp;{{ ten_packets|add:10 }} pcs</strong></div>
+      <div class="actions mt-2">
+        <a class="btn btn-sm" href="{% url 'catalog:product_edit' p.pk %}">{% icon "edit" %} Edit</a>
+        <form method="post" action="{% url 'catalog:product_toggle' p.pk %}" class="inline">{% csrf_token %}
+          <button class="btn btn-sm btn-ghost" type="submit">{% if p.is_active %}{% icon "ban" %} Deactivate{% else %}{% icon "check" %} Activate{% endif %}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="card"><div class="empty">{% icon "package" %}<h3>No products yet</h3><a class="btn btn-primary mt-1" href="{% url 'catalog:product_create' %}">Add Rumali Roti</a></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

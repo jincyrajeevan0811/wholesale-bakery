@@ -1,0 +1,61 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Salary · {{ staff.full_name }}{% endblock %}
+{% block topbar_title %}Process salary{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'finance:salary_run' %}">{% icon "left" %} Salary run</a>
+    <h1>{{ staff.full_name }}</h1>
+    <div class="sub">{{ staff.get_pay_cycle_display }} · {{ period_label }}</div>
+  </div>
+</div>
+
+{% if is_new and picker %}
+<form method="get" class="card">
+  <div class="card-body filters">
+    <div class="field"><label>Month</label>{{ picker.month }}</div>
+    <div class="field"><label>Cycle</label>{{ picker.cycle }}</div>
+    <button class="btn" type="submit">{% icon "calendar" %} Load period</button>
+  </div>
+</form>
+{% endif %}
+
+<div class="grid grid-main">
+  <form method="post" class="card" novalidate>
+    {% csrf_token %}
+    <div class="card-head"><h2>{% icon "wallet" %} Pay details</h2></div>
+    <div class="card-body">
+      {% include "partials/form_fields.html" %}
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit">{% icon "check" %} Save salary</button>
+      </div>
+    </div>
+  </form>
+
+  <div>
+    <div class="card">
+      <div class="card-head"><h2>Calculation</h2></div>
+      <div class="card-body stat-list">
+        <div class="stat-row"><span class="k">Period</span><span class="v">{{ calc.period_days }} days</span></div>
+        <div class="stat-row"><span class="k">Days in month</span><span class="v">{{ calc.days_in_month }}</span></div>
+        <div class="stat-row"><span class="k">Daily rate</span><span class="v">{{ calc.daily_rate|inr }}</span></div>
+        <div class="stat-row"><span class="k">Payable days</span><span class="v">{{ calc.payable_days|floatformat:"-1" }}</span></div>
+        <div class="stat-row total"><span class="k">Base pay</span><span class="v">{{ calc.base_amount|inr }}</span></div>
+      </div>
+      <div class="card-body" style="padding-top:0">
+        {% for n in calc.notes %}<div class="small muted">• {{ n }}</div>{% endfor %}
+        <p class="small muted mt-1 mb-0">Net = base + bonus − other deductions − advance deduction. Leave days entered in the form are deducted on save.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Advances</h2><span class="badge {% if outstanding > 0 %}badge-warning{% else %}badge-success{% endif %}">Outstanding {{ outstanding|inr }}</span></div>
+      {% for a in advances %}
+        <div class="list-tile"><div class="grow"><div class="title">{{ a.amount|inr }}</div><div class="meta">{{ a.date|date:"d M Y" }} · {{ a.note }}</div></div></div>
+      {% empty %}
+        <div class="empty">{% icon "coins" %}<h3>No advances taken</h3></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

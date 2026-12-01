@@ -1,0 +1,96 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Production{% endblock %}
+{% block topbar_title %}Production board{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Production board</h1>
+    <div class="sub">{% if start and end %}{{ start|date:"d M" }} – {{ end|date:"d M Y" }}{% else %}{{ day|date:"l, d F Y" }}{% endif %} · verify proofs and track each master's target</div>
+  </div>
+  <div class="actions">
+    {% include "partials/date_nav.html" %}
+    <a class="btn" href="{% url 'production:target_list' %}">{% icon "target" %} Targets</a>
+    <a class="btn btn-primary" href="{% url 'production:log_create' %}?date={{ day|date:'Y-m-d' }}">{% icon "plus" %} Add entry</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><span class="ico">{% icon "flame" %}</span><div class="label">Logged (all)</div><div class="value">{{ totals.all|default:0|num }}</div><div class="meta">pieces</div></div>
+  <div class="kpi tone-success"><span class="ico">{% icon "check" %}</span><div class="label">Verified</div><div class="value">{{ totals.verified|default:0|num }}</div><div class="meta">pieces</div></div>
+  <div class="kpi tone-warning"><span class="ico">{% icon "clock" %}</span><div class="label">Pending review</div><div class="value">{{ totals.pending|default:0|num }}</div><div class="meta">{{ totals.pending_count }} entr{{ totals.pending_count|pluralize:"y,ies" }}</div></div>
+  <div class="kpi tone-danger"><span class="ico">{% icon "x" %}</span><div class="label">Rejected</div><div class="value">{{ totals.rejected|default:0|num }}</div><div class="meta">excluded from stock</div></div>
+</div>
+
+{% if board %}
+<div class="card">
+  <div class="card-head"><div><h2>Masters vs target</h2><div class="sub">Pending + verified count toward target; rejected entries don't.</div></div></div>
+  <div class="table-wrap">
+    <table class="table table-cards">
+      <thead><tr><th>Master</th><th>Product</th><th class="num">Target</th><th class="num">Logged</th><th class="num">Verified</th><th class="num">Remaining</th><th style="width:26%">Progress</th></tr></thead>
+      <tbody>
+      {% for row in board %}
+        {% for p in row.progress %}
+        <tr>
+          <td data-label="Master">{% if forloop.first %}<strong>{{ row.master.display_name }}</strong>{% endif %}</td>
+          <td data-label="Product">{{ p.product.name }}</td>
+          <td class="num" data-label="Target">{{ p.target|num }}</td>
+          <td class="num" data-label="Logged">{{ p.produced|num }}</td>
+          <td class="num" data-label="Verified">{{ p.verified|num }}</td>
+          <td class="num" data-label="Remaining">{% if p.extra %}<span class="text-success">+{{ p.extra|num }}</span>{% else %}{{ p.remaining|num }}{% endif %}</td>
+          <td data-label="Progress"><div style="display:flex;gap:.5rem;align-items:center;width:100%"><div class="progress {% if p.percent >= 100 %}done{% endif %}" style="flex:1"><span style="width:{{ p.bar_percent }}%"></span></div><span class="small strong">{{ p.percent }}%</span></div></td>
+        </tr>
+        {% empty %}
+        <tr><td data-label="Master"><strong>{{ row.master.display_name }}</strong></td><td colspan="6" class="muted" data-label="">No target set and nothing logged · <a href="{% url 'production:target_create' %}">set target</a></td></tr>
+        {% endfor %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<form method="post" action="{% url 'production:log_bulk_verify' %}" class="card" data-confirm="Verify all selected entries?">
+  {% csrf_token %}
+  <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+  <div class="card-head">
+    <h2>Entries &amp; proofs</h2>
+    <div class="filters">
+      <select class="input select" onchange="location.href=this.value">
+        <option value="{% qs master='' %}">All masters</option>
+        {% for m in masters %}<option value="{% qs master=m.pk %}" {% if master_id == m.pk|stringformat:'s' %}selected{% endif %}>{{ m.display_name }}</option>{% endfor %}
+      </select>
+      <select class="input select" onchange="location.href=this.value">
+        <option value="{% qs status='' %}">Any status</option>
+        {% for value, label in statuses %}<option value="{% qs status=value %}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-success" type="submit">{% icon "check" %} Verify selected</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="table table-cards">
+      <thead><tr><th><input type="checkbox" class="check-input" data-select-all="logs" aria-label="Select all"></th><th>Logged at</th><th>Master</th><th>Product · shift</th><th class="num">Pieces</th><th>Proof</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for log in logs %}
+        <tr>
+          <td data-label="">{% if log.status == "pending" %}<input type="checkbox" class="check-input" name="ids" value="{{ log.pk }}" data-select-item="logs">{% endif %}</td>
+          <td data-label="Logged at"><span class="mono strong">{{ log.created_at|date:"h:i A" }}</span><div class="small muted">{{ log.production_date|date:"d M" }}</div></td>
+          <td data-label="Master">{{ log.master.display_name }}</td>
+          <td data-label="Product · shift">{{ log.product.name }}<div class="small muted">{{ log.get_shift_display }}{% if log.batch_no %} · #{{ log.batch_no }}{% endif %}</div></td>
+          <td class="num strong" data-label="Pieces">{{ log.quantity_pieces|num }}</td>
+          <td data-label="Proof">
+            {% if log.proof_image %}<a href="{% url 'production:log_detail' log.pk %}"><img class="thumb-sm" src="{% url 'production:proof' log.pk %}" alt="Proof" loading="lazy"></a>{% endif %}
+            {% if log.proof_note %}<div class="small muted" style="max-width:220px">{{ log.proof_note|truncatechars:60 }}</div>{% endif %}
+          </td>
+          <td data-label="Status"><span class="badge badge-{{ log.status }}">{{ log.get_status_display }}</span>{% if log.verified_by %}<div class="small muted">by {{ log.verified_by.display_name }}</div>{% endif %}</td>
+          <td class="right nowrap" data-label="">
+            <a class="btn btn-sm" href="{% url 'production:log_detail' log.pk %}">{% icon "eye" %} Review</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8"><div class="empty">{% icon "flame" %}<h3>No production logged</h3><p>Entries from masters will appear here.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Salary records{% endblock %}
+{% block topbar_title %}Salary records{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Salary records</h1><div class="sub">Periods ending in the selected month</div></div>
+  <div class="actions">
+    <form class="filters" method="get">
+      <input class="input" type="month" name="month" value="{{ month }}" onchange="this.form.submit()">
+      <select class="input select" name="status" onchange="this.form.submit()">
+        <option value="">Any status</option>
+        {% for v, l in statuses %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </form>
+    <a class="btn btn-primary" href="{% url 'finance:salary_run' %}">{% icon "wallet" %} Salary run</a>
+  </div>
+</div>
+<div class="card">
+  <div class="table-wrap"><table class="table table-cards">
+    <thead><tr><th>Staff</th><th>Period</th><th class="num">Base</th><th class="num">Bonus</th><th class="num">Deductions</th><th class="num">Advance cut</th><th class="num">Net pay</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for r in records %}
+      <tr>
+        <td data-label="Staff"><a class="row-link" href="{% url 'finance:salary_payslip' r.pk %}">{{ r.staff.full_name }}</a></td>
+        <td data-label="Period">{{ r.period_start|date:"d" }}–{{ r.period_end|date:"d M Y" }} <span class="small muted">({{ r.period_days }}d)</span></td>
+        <td class="num" data-label="Base">{{ r.base_amount|inr }}</td>
+        <td class="num" data-label="Bonus">{{ r.bonus|inr }}</td>
+        <td class="num" data-label="Deductions">{{ r.other_deductions|inr }}</td>
+        <td class="num" data-label="Advance cut">{{ r.advance_deduction|inr }}</td>
+        <td class="num strong" data-label="Net pay">{{ r.net_pay|inr }}</td>
+        <td data-label="Status"><span class="badge badge-{{ r.status }}">{{ r.get_status_display }}</span>{% if r.paid_on %}<div class="small muted">{{ r.paid_on|date:"d M" }}</div>{% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="8"><div class="empty">{% icon "wallet" %}<h3>No salary records</h3></div></td></tr>{% endfor %}
+    </tbody>
+    {% if records %}<tfoot><tr><td colspan="2" data-label="">Total</td><td class="num" data-label="Base">{{ totals.base|inr }}</td><td></td><td></td><td class="num" data-label="Advance">{{ totals.advance|inr }}</td><td class="num" data-label="Net">{{ totals.net|inr }}</td><td></td></tr></tfoot>{% endif %}
+  </table></div>
+</div>
+{% endblock %}

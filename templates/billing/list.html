@@ -1,0 +1,68 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Shop bills{% endblock %}
+{% block topbar_title %}Shop bills{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Daily shop bills</h1>
+    <div class="sub">{{ day|date:"l, d F Y" }} · generated automatically at 1:00 AM for the previous day</div>
+  </div>
+  <div class="actions">{% include "partials/date_nav.html" %}</div>
+</div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head"><h2>Bills</h2><span class="sub">{{ bills|length }} shop{{ bills|length|pluralize }} · {{ totals.amount|default:0|inr }}</span></div>
+    <div class="table-wrap">
+      <table class="table table-cards">
+        <thead><tr><th>Bill no.</th><th>Shop</th><th class="num">Drops</th><th class="num">Quantity</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for b in bills %}
+          <tr>
+            <td data-label="Bill no." class="mono">{{ b.bill_no }}</td>
+            <td data-label="Shop"><strong>{{ b.shop.name }}</strong></td>
+            <td class="num" data-label="Drops">{{ b.delivery_count }}</td>
+            <td class="num" data-label="Quantity">{{ b.total_packets|num }} pkt{% if b.total_loose_pieces %} + {{ b.total_loose_pieces }}{% endif %}<div class="small muted">{{ b.total_pieces|num }} pcs</div></td>
+            <td class="num strong" data-label="Amount">{{ b.total_amount|inr }}</td>
+            <td data-label="Status"><span class="badge badge-{{ b.status }}">{{ b.get_status_display }}</span>{% if b.last_dispatched_at %}<div class="small muted">{{ b.last_dispatched_at|date:"d M, h:i A" }}</div>{% endif %}</td>
+            <td class="right" data-label=""><a class="btn btn-sm" href="{% url 'billing:detail' b.pk %}">{% icon "eye" %} Open</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7"><div class="empty">{% icon "file" %}<h3>No bills for this day yet</h3><p>Generate them now, or wait for the 1:00 AM run.</p></div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-head"><h2>{% icon "send" %} Run billing</h2></div>
+      <div class="card-body">
+        <p class="small muted">Aggregates every shop's deliveries for <strong>{{ day|date:"d M Y" }}</strong>, calculates the bill and sends it to the shop's WhatsApp group / phone numbers.</p>
+        <form method="post" action="{% url 'billing:generate' %}" class="mb-1">{% csrf_token %}
+          <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+          <button class="btn btn-block" type="submit">{% icon "file" %} Generate / refresh only</button>
+        </form>
+        <form method="post" action="{% url 'billing:generate' %}" data-confirm="Generate and send bills for {{ day|date:'d M Y' }}?">{% csrf_token %}
+          <input type="hidden" name="date" value="{{ day|date:'Y-m-d' }}">
+          <input type="hidden" name="send" value="1">
+          <button class="btn btn-primary btn-block" type="submit">{% icon "send" %} Generate &amp; send</button>
+        </form>
+        <div class="callout {% if backend == 'console' %}warn{% endif %} mt-2 small">
+          {% icon "settings" %}
+          <span>Dispatch backend: <strong>{{ backend }}</strong>.
+          {% if backend == "console" %}Messages are only written to the server log. Set <code>BILL_DISPATCH_BACKEND</code> to <code>webhook</code> or <code>whatsapp_cloud</code> to send for real.{% endif %}</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>{% icon "clock" %} Nightly schedule</h2></div>
+      <div class="card-body small">
+        <p>The server runs this every night at 1:00 AM:</p>
+        <pre class="mono" style="white-space:pre-wrap;background:var(--surface-2);padding:.75rem;border-radius:10px;margin:0">python manage.py send_daily_bills</pre>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

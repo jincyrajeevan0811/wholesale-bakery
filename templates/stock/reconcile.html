@@ -1,0 +1,67 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Nightly closing{% endblock %}
+{% block topbar_title %}Nightly stock reconciliation{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Nightly closing</h1>
+    <div class="sub">{{ day|date:"l, d F Y" }} · count the remaining stock and the system works out the shortage.</div>
+  </div>
+  <div class="actions">
+    {% include "partials/date_nav.html" %}
+    <a class="btn" href="{% url 'stock:list' %}">{% icon "history" %} History</a>
+  </div>
+</div>
+
+<nav class="tabs">
+  {% for p in products %}
+    <a class="{% if p.pk == product.pk %}active{% endif %}" href="?date={{ day|date:'Y-m-d' }}&product={{ p.pk }}">{% if p.pk in done %}<span class="done-dot" title="Closed"></span>{% endif %}{{ p.name }}</a>
+  {% endfor %}
+</nav>
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div data-recon data-ppp="{{ record.pieces_per_packet }}" data-produced="{{ record.produced_pieces }}" data-delivered="{{ record.delivered_pieces }}" data-piece-rate="{{ product.effective_piece_price }}"></div>
+
+  <div class="card">
+    <div class="card-head">
+      <div><h2>{{ product.name }} · how the numbers add up</h2><div class="sub">1 packet = {{ record.pieces_per_packet }} pieces · all figures in pieces</div></div>
+      {% if not is_new %}<span class="badge badge-{{ record.status }}">Closed: {{ record.status_label }}</span>{% endif %}
+    </div>
+    <div class="card-body">
+      <div class="equation">
+        <div class="eq-box"><div class="k">Opening stock</div><div class="v" data-out="opening">{{ record.opening_pieces|num }}</div><div class="s">from previous closing</div></div>
+        <div class="eq-box"><div class="k">+ Total produced</div><div class="v">{{ record.produced_pieces|num }}</div><div class="s">{{ record.produced_verified_pieces|num }} verified · rest pending</div></div>
+        <div class="eq-box"><div class="k">− Total sold / delivered</div><div class="v">{{ record.delivered_pieces|num }}</div><div class="s">{{ record.delivered_amount|inr }} · {{ record.delivered_pieces|pkts:record.pieces_per_packet }}</div></div>
+        <div class="eq-box"><div class="k">= Expected remaining</div><div class="v" data-out="expected">{{ record.expected_closing_pieces|num }}</div><div class="s">should be on the shelf</div></div>
+        <div class="eq-box"><div class="k">Actual remaining</div><div class="v" data-out="closing">{{ record.closing_pieces|num }}</div><div class="s">from your count below</div></div>
+        <div class="eq-box result {{ record.status }}" data-out-box="shortage">
+          <div class="k" data-out="shortage-label">{{ record.status_label }}</div>
+          <div class="v"><span data-out="shortage">{{ record.shortage_abs|num }}</span> pcs</div>
+          <div class="s" data-out="shortage-value">{{ record.shortage_value|absval|inr }}</div>
+        </div>
+      </div>
+      <p class="small muted mt-2 mb-0">Shortage = (Opening + Produced) − (Delivered + Actual remaining + Damaged). Rejected production entries are excluded.
+        {% if record.produced_pieces != record.produced_verified_pieces %}<span class="text-warning">Some production is still pending verification.</span>{% endif %}</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>{% icon "clipboard" %} Physical closing count</h2></div>
+    <div class="card-body">
+      {% if form.non_field_errors %}<div class="non-field-errors">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="form-grid">
+        {% include "partials/field.html" with field=form.closing_packets %}
+        {% include "partials/field.html" with field=form.closing_loose_pieces %}
+        {% include "partials/field.html" with field=form.damaged_pieces %}
+        {% include "partials/field.html" with field=form.opening_pieces %}
+        {% include "partials/field.html" with field=form.notes %}
+      </div>
+      <div class="form-actions">
+        {% if not is_new %}<span class="small muted" style="margin-right:auto">Last saved {{ record.updated_at|date:"d M, h:i A" }}{% if record.reconciled_by %} by {{ record.reconciled_by.display_name }}{% endif %}</span>{% endif %}
+        <button class="btn btn-primary btn-lg" type="submit">{% icon "check" %} {% if is_new %}Close the day{% else %}Update closing{% endif %}</button>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Not found{% endblock %}
+{% block body %}
+<div class="auth-form" style="min-height:100vh">
+  <div class="card auth-card"><div class="card-body empty">
+    {% icon "search" "i-xl" %}
+    <h3>Page not found</h3>
+    <p>The page you're looking for doesn't exist or was moved.</p>
+    <a class="btn btn-primary" href="/">{% icon "home" %} Home</a>
+  </div></div>
+</div>
+{% endblock %}

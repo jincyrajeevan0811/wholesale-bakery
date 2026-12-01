@@ -1,0 +1,52 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Shops{% endblock %}
+{% block topbar_title %}Wholesale shops{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Wholesale shops</h1><div class="sub">Customers, routes, WhatsApp groups and billing contacts.</div></div>
+  <a class="btn btn-primary" href="{% url 'catalog:shop_create' %}">{% icon "plus" %} Add shop</a>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div class="chips">
+      <a class="chip {% if status == 'active' %}active{% endif %}" href="{% qs status='active' %}">Active</a>
+      <a class="chip {% if status == 'inactive' %}active{% endif %}" href="{% qs status='inactive' %}">Inactive</a>
+      <a class="chip {% if status == 'all' %}active{% endif %}" href="{% qs status='all' %}">All</a>
+    </div>
+    <form class="filters" method="get">
+      <input type="hidden" name="status" value="{{ status }}">
+      <select class="input select" name="route" onchange="this.form.submit()">
+        <option value="">All routes</option>
+        {% for r in routes %}<option value="{{ r }}" {% if r == route %}selected{% endif %}>{{ r }}</option>{% endfor %}
+      </select>
+      <input class="input" type="search" name="q" value="{{ q }}" placeholder="Search shop, area, phone…">
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table class="table table-cards">
+      <thead><tr><th>Shop</th><th>Route / area</th><th>Contacts</th><th>WhatsApp group</th><th>Auto bill</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for s in shops %}
+        <tr>
+          <td data-label="Shop"><a class="row-link" href="{% url 'catalog:shop_detail' s.pk %}">{{ s.name }}</a>{% if s.owner_name %}<div class="small muted">{{ s.owner_name }}</div>{% endif %}</td>
+          <td data-label="Route / area">{{ s.route|default:"—" }}<div class="small muted">{{ s.area }}</div></td>
+          <td data-label="Contacts">{% for c in s.contacts.all %}<div class="small nowrap">{% icon "phone" %} {{ c.phone }}</div>{% empty %}<span class="muted">—</span>{% endfor %}</td>
+          <td data-label="WhatsApp group">{% if s.whatsapp_group_name %}{% icon "chat" %} {{ s.whatsapp_group_name }}{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td data-label="Auto bill">{% if s.auto_billing %}<span class="badge badge-success">On</span>{% else %}<span class="badge badge-muted">Off</span>{% endif %}</td>
+          <td data-label="Status">{% if s.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-muted">Inactive</span>{% endif %}</td>
+          <td class="right nowrap" data-label="">
+            <a class="btn btn-sm" href="{% url 'catalog:shop_edit' s.pk %}">{% icon "edit" %}</a>
+            <form method="post" action="{% url 'catalog:shop_toggle' s.pk %}" class="inline">{% csrf_token %}
+              <button class="btn btn-sm btn-ghost" type="submit" title="Toggle active">{% if s.is_active %}{% icon "ban" %}{% else %}{% icon "check" %}{% endif %}</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7"><div class="empty">{% icon "store" %}<h3>No shops match</h3><a href="{% url 'catalog:shop_create' %}">Add your first shop</a></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

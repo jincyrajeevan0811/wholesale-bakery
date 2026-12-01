@@ -1,0 +1,37 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Salary advances{% endblock %}
+{% block topbar_title %}Salary advances{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Salary advances</h1><div class="sub">Advances are recovered during salary processing; the outstanding balance is shown per staff member.</div></div>
+  <div class="actions">
+    <form class="filters" method="get">
+      <input class="input" type="month" name="month" value="{{ month }}" onchange="this.form.submit()">
+      <select class="input select" name="staff" onchange="this.form.submit()">
+        <option value="">All staff</option>
+        {% for s in staff_options %}<option value="{{ s.pk }}" {% if staff_id == s.pk|stringformat:'s' %}selected{% endif %}>{{ s.full_name }}</option>{% endfor %}
+      </select>
+    </form>
+    <a class="btn btn-primary" href="{% url 'finance:advance_create' %}">{% icon "plus" %} Record advance</a>
+  </div>
+</div>
+<div class="card">
+  <div class="card-head"><h2>Advances</h2><span class="strong">{{ total|inr }}</span></div>
+  <div class="table-wrap"><table class="table table-cards">
+    <thead><tr><th>Date</th><th>Staff</th><th class="num">Amount</th><th>Mode</th><th>Note / reason</th><th>Recorded by</th><th></th></tr></thead>
+    <tbody>
+    {% for a in advances %}
+      <tr>
+        <td data-label="Date">{{ a.date|date:"d M Y" }}</td>
+        <td data-label="Staff"><a class="row-link" href="{% url 'finance:staff_detail' a.staff_id %}">{{ a.staff.full_name }}</a></td>
+        <td class="num strong" data-label="Amount">{{ a.amount|inr }}</td>
+        <td data-label="Mode">{{ a.get_payment_mode_display }}</td>
+        <td data-label="Note / reason">{{ a.note }}</td>
+        <td class="small muted" data-label="Recorded by">{{ a.recorded_by.display_name|default:"—" }}</td>
+        <td class="right" data-label=""><a class="btn btn-sm btn-ghost" href="{% url 'finance:advance_edit' a.pk %}">{% icon "edit" %}</a></td>
+      </tr>
+    {% empty %}<tr><td colspan="7"><div class="empty">{% icon "coins" %}<h3>No advances in this period</h3></div></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

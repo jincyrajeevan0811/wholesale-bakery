@@ -1,0 +1,54 @@
+{% extends "layouts/admin.html" %}
+{% block title %}{% if shop %}Edit {{ shop.name }}{% else %}Add shop{% endif %}{% endblock %}
+{% block topbar_title %}{% if shop %}Edit shop{% else %}Add shop{% endif %}{% endblock %}
+{% block content %}
+<div class="form-wrap">
+  <div class="page-head">
+    <div>
+      <a class="back-link" href="{% if shop %}{% url 'catalog:shop_detail' shop.pk %}{% else %}{% url 'catalog:shop_list' %}{% endif %}">{% icon "left" %} Back</a>
+      <h1>{% if shop %}{{ shop.name }}{% else %}Add wholesale shop{% endif %}</h1>
+      <div class="sub">Phone numbers and the WhatsApp group receive the automatic 1:00 AM bill.</div>
+    </div>
+  </div>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="card">
+      <div class="card-head"><h2>{% icon "store" %} Shop details</h2></div>
+      <div class="card-body">
+        {% if form.non_field_errors %}<div class="non-field-errors">{{ form.non_field_errors }}</div>{% endif %}
+        <div class="form-grid">
+          {% for field in detail_fields %}{% include "partials/field.html" %}{% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>{% icon "chat" %} WhatsApp &amp; billing</h2></div>
+      <div class="card-body">
+        <div class="form-grid">
+          {% for field in billing_fields %}{% include "partials/field.html" %}{% endfor %}
+        </div>
+
+        <h3 class="mt-3 mb-1">Phone numbers</h3>
+        <div data-formset="{{ formset.prefix }}">
+          {{ formset.management_form }}
+          {% if formset.non_form_errors %}<div class="non-field-errors">{{ formset.non_form_errors }}</div>{% endif %}
+          <div data-formset-list>
+            {% for cf in formset %}
+              {% include "catalog/_contact_row.html" with cf=cf %}
+            {% endfor %}
+          </div>
+          <template data-formset-template="{{ formset.prefix }}">{% include "catalog/_contact_row.html" with cf=formset.empty_form %}</template>
+          <button type="button" class="btn btn-sm mt-1" data-formset-add>{% icon "plus" %} Add another number</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions" style="border:0">
+      <a class="btn btn-ghost" href="{% url 'catalog:shop_list' %}">Cancel</a>
+      <button class="btn btn-primary" type="submit">{% icon "check" %} Save shop</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

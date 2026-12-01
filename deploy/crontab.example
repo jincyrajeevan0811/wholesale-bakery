@@ -1,0 +1,4 @@
+# Nightly shop billing at 1:00 AM server time (set the server/cron TZ to Asia/Kolkata).
+# Bills the business day that just ended (yesterday) and sends to WhatsApp groups / phones.
+CRON_TZ=Asia/Kolkata
+0 1 * * * cd /srv/wholesale-bakery && .venv/bin/python manage.py send_daily_bills >> logs/billing.log 2>&1

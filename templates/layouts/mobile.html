@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="mobile-shell">
+  <header class="mobile-head">
+    <span class="brand-mark">{{ COMPANY_NAME|slice:":1" }}</span>
+    <div class="grow">
+      <div style="font-weight:800;line-height:1.1">{% block mobile_title %}{{ COMPANY_NAME }}{% endblock %}</div>
+      <div class="sub">{% if user.is_authenticated %}{{ user.display_name }} · {{ user.get_role_display }}{% else %}{{ COMPANY_TAGLINE }}{% endif %}</div>
+    </div>
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'accounts:logout' %}" class="inline">{% csrf_token %}
+      <button class="btn btn-ghost btn-icon" style="color:#fff" title="Sign out" type="submit" data-no-lock>{% icon "logout" "i-lg" %}</button>
+    </form>
+    {% endif %}
+  </header>
+
+  <main class="mobile-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  {% if user.is_authenticated %}
+  <nav class="bottom-nav no-print">
+    {% if user.is_master_role %}
+      <a class="{% active 'production:master_home' 'production:master_log_edit' %}" href="{% url 'production:master_home' %}">{% icon "flame" "i-lg" %} Today</a>
+      <a class="{% active 'production:master_history' %}" href="{% url 'production:master_history' %}">{% icon "history" "i-lg" %} My entries</a>
+    {% elif user.is_delivery_role %}
+      <a class="{% active 'delivery:home' 'delivery:edit' %}" href="{% url 'delivery:home' %}">{% icon "truck" "i-lg" %} Deliver</a>
+      <a class="{% active 'delivery:history' %}" href="{% url 'delivery:history' %}">{% icon "history" "i-lg" %} History</a>
+    {% else %}
+      <a href="{% url 'core:home' %}">{% icon "home" "i-lg" %} Home</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

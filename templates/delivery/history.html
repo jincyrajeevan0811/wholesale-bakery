@@ -1,0 +1,21 @@
+{% extends "layouts/mobile.html" %}
+{% block title %}Delivery history{% endblock %}
+{% block mobile_title %}My delivery history{% endblock %}
+{% block content %}
+<div class="card">
+  {% for e in page_obj %}
+    {% ifchanged e.delivery_date %}<div class="card-head" style="background:var(--surface-2)"><strong>{{ e.delivery_date|date:"l, d M Y" }}</strong></div>{% endifchanged %}
+    <div class="list-tile">
+      <div style="min-width:64px" class="mono strong">{{ e.created_at|date:"h:i A" }}</div>
+      <div class="grow">
+        <div class="title" {% if e.is_void %}style="text-decoration:line-through"{% endif %}>{{ e.shop.name }}</div>
+        <div class="meta">{{ e.display_quantity }} {{ e.product.name }} = {{ e.total_pieces|num }} pcs</div>
+      </div>
+      {% if e.is_void %}<span class="badge badge-muted">Void</span>{% endif %}
+    </div>
+  {% empty %}
+    <div class="empty">{% icon "history" %}<h3>No deliveries yet</h3></div>
+  {% endfor %}
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

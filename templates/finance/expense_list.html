@@ -1,0 +1,67 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Vehicle & expenses{% endblock %}
+{% block topbar_title %}Vehicle & operational expenses{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Vehicle &amp; operational expenses</h1><div class="sub">Fuel (petrol, CNG), vehicle maintenance and other running costs — kept separate from raw materials.</div></div>
+  <div class="actions">
+    <form class="filters" method="get">
+      <input class="input" type="month" name="month" value="{{ month }}" onchange="this.form.submit()">
+      {% if group %}<input type="hidden" name="group" value="{{ group }}">{% endif %}
+      <select class="input select" name="vehicle" onchange="this.form.submit()">
+        <option value="">All vehicles</option>
+        {% for v in vehicles %}<option value="{{ v.pk }}" {% if vehicle_id == v.pk|stringformat:'s' %}selected{% endif %}>{{ v }}</option>{% endfor %}
+      </select>
+    </form>
+    <a class="btn btn-primary" href="{% url 'finance:expense_create' %}">{% icon "plus" %} Add expense</a>
+  </div>
+</div>
+
+<div class="kpis">
+  {% for key, label, amount in group_totals %}
+  <a class="kpi {% if key == 'fuel' %}tone-warning{% elif key == 'vehicle' %}tone-info{% endif %}" style="color:inherit{% if group == key %};outline:2px solid var(--brand){% endif %}" href="{% if group == key %}{% qs group='' %}{% else %}{% qs group=key %}{% endif %}">
+    <span class="ico">{% if key == 'fuel' %}{% icon "fuel" %}{% elif key == 'vehicle' %}{% icon "truck" %}{% else %}{% icon "settings" %}{% endif %}</span>
+    <div class="label">{{ label }}</div><div class="value">{{ amount|inr }}</div><div class="meta">{% if group == key %}Filtering · click to clear{% else %}Click to filter{% endif %}</div>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head"><h2>Expenses</h2><span class="strong">{{ total|inr }}</span></div>
+    <div class="table-wrap"><table class="table table-cards">
+      <thead><tr><th>Date</th><th>Category</th><th>Vehicle / reference</th><th>Description</th><th class="num">Amount</th><th></th></tr></thead>
+      <tbody>
+      {% for e in page_obj %}
+        <tr>
+          <td data-label="Date">{{ e.date|date:"d M Y" }}</td>
+          <td data-label="Category"><span class="badge plain {% if e.group == 'fuel' %}badge-warning{% elif e.group == 'vehicle' %}badge-info{% endif %}">{{ e.get_category_display }}</span></td>
+          <td data-label="Vehicle / reference">{{ e.vehicle|default:"" }}{% if e.reference %}<div class="small muted">{{ e.reference }}</div>{% endif %}{% if e.odometer_km %}<div class="small muted">{{ e.odometer_km|num }} km</div>{% endif %}</td>
+          <td data-label="Description">{{ e.description|default:"—" }}{% if e.paid_to %}<div class="small muted">to {{ e.paid_to }}</div>{% endif %}</td>
+          <td class="num strong" data-label="Amount">{{ e.amount|inr }}</td>
+          <td class="right" data-label=""><a class="btn btn-sm btn-ghost" href="{% url 'finance:expense_edit' e.pk %}">{% icon "edit" %}</a></td>
+        </tr>
+      {% empty %}<tr><td colspan="6"><div class="empty">{% icon "fuel" %}<h3>No expenses in this period</h3></div></td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    {% include "partials/pagination.html" %}
+  </div>
+  <div>
+    <div class="card">
+      <div class="card-head"><h2>By vehicle</h2></div>
+      <div class="card-body stat-list">
+        {% for v in vehicle_totals %}<div class="stat-row"><span class="k">{{ v.vehicle__name }} <span class="small muted mono">{{ v.vehicle__registration_no }}</span></span><span class="v">{{ v.t|inr }}</span></div>
+        {% empty %}<p class="muted mb-0">No vehicle expenses.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Vehicles</h2><a class="btn btn-sm" href="{% url 'finance:vehicle_create' %}">{% icon "plus" %} Add</a></div>
+      {% for v in vehicles %}
+        <div class="list-tile"><span class="tile-ico">{% icon "truck" %}</span>
+          <div class="grow"><div class="title">{{ v.name }}</div><div class="meta mono">{{ v.registration_no }} · {{ v.get_fuel_type_display }}{% if not v.is_active %} · inactive{% endif %}</div></div>
+          <a class="btn btn-sm btn-ghost" href="{% url 'finance:vehicle_edit' v.pk %}">{% icon "edit" %}</a></div>
+      {% empty %}<div class="empty">{% icon "truck" %}<h3>No vehicles</h3></div>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "layouts/admin.html" %}
+{% block title %}{{ staff.full_name }}{% endblock %}
+{% block topbar_title %}Staff · {{ staff.full_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'finance:staff_list' %}">{% icon "left" %} Staff</a>
+    <h1>{{ staff.full_name }}</h1>
+    <div class="sub">{{ staff.designation|default:"Staff" }} · {{ staff.get_pay_cycle_display }}{% if staff.phone %} · {{ staff.phone }}{% endif %}</div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'finance:advance_create' %}?staff={{ staff.pk }}">{% icon "coins" %} Record advance</a>
+    <a class="btn" href="{% url 'finance:staff_edit' staff.pk %}">{% icon "edit" %} Edit</a>
+    <a class="btn btn-primary" href="{% url 'finance:salary_create' staff.pk %}?month={{ current_month }}&cycle={{ current_cycle }}">{% icon "wallet" %} Process salary</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><span class="ico">{% icon "rupee" %}</span><div class="label">Monthly salary</div><div class="value">{{ staff.monthly_salary|inr }}</div><div class="meta">{% if staff.daily_rate %}Daily rate {{ staff.daily_rate|inr }}{% else %}Prorated by calendar days{% endif %}</div></div>
+  <div class="kpi tone-info"><span class="ico">{% icon "coins" %}</span><div class="label">Advances taken</div><div class="value">{{ total_advances|inr }}</div></div>
+  <div class="kpi tone-success"><span class="ico">{% icon "check" %}</span><div class="label">Recovered from salary</div><div class="value">{{ recovered|inr }}</div></div>
+  <div class="kpi {% if outstanding > 0 %}tone-warning{% else %}tone-success{% endif %}"><span class="ico">{% icon "alert" %}</span><div class="label">Outstanding advance</div><div class="value">{{ outstanding|inr }}</div></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h2>Salary records</h2></div>
+    <div class="table-wrap"><table class="table table-cards">
+      <thead><tr><th>Period</th><th class="num">Base</th><th class="num">Advance cut</th><th class="num">Net</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for r in records %}
+        <tr>
+          <td data-label="Period"><a class="row-link" href="{% url 'finance:salary_payslip' r.pk %}">{{ r.period_start|date:"d M" }} – {{ r.period_end|date:"d M Y" }}</a><div class="small muted">{{ r.period_days }} days{% if r.is_eleven_day_cycle %} · 11-day cycle{% endif %}</div></td>
+          <td class="num" data-label="Base">{{ r.base_amount|inr }}</td>
+          <td class="num" data-label="Advance cut">{{ r.advance_deduction|inr }}</td>
+          <td class="num strong" data-label="Net">{{ r.net_pay|inr }}</td>
+          <td data-label="Status"><span class="badge badge-{{ r.status }}">{{ r.get_status_display }}</span></td>
+        </tr>
+      {% empty %}<tr><td colspan="5"><div class="empty">{% icon "wallet" %}<h3>No salary processed yet</h3></div></td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Advance history</h2></div>
+    {% for a in advances %}
+      <div class="list-tile">
+        <span class="tile-ico">{% icon "coins" %}</span>
+        <div class="grow"><div class="title">{{ a.amount|inr }}</div><div class="meta">{{ a.date|date:"d M Y" }} · {{ a.get_payment_mode_display }} · {{ a.note }}</div></div>
+        <a class="btn btn-sm btn-ghost" href="{% url 'finance:advance_edit' a.pk %}">{% icon "edit" %}</a>
+      </div>
+    {% empty %}<div class="empty">{% icon "coins" %}<h3>No advances</h3></div>{% endfor %}
+  </div>
+</div>
+{% if staff.notes %}<div class="card"><div class="card-body"><strong>Notes:</strong> {{ staff.notes|linebreaksbr }}</div></div>{% endif %}
+{% endblock %}

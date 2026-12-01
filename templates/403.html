@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}No access{% endblock %}
+{% block body %}
+<div class="auth-form" style="min-height:100vh">
+  <div class="card auth-card"><div class="card-body empty">
+    {% icon "shield" "i-xl" %}
+    <h3>This screen isn't available for your role</h3>
+    <p>Your account can only open the screens assigned to it.</p>
+    <a class="btn btn-primary" href="{% url 'core:home' %}">{% icon "home" %} Go to my screen</a>
+  </div></div>
+</div>
+{% endblock %}

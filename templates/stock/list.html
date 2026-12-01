@@ -1,0 +1,51 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Closing history{% endblock %}
+{% block topbar_title %}Closing history{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Closing history &amp; shortages</h1><div class="sub">{{ start|date:"d M" }} – {{ end|date:"d M Y" }}</div></div>
+  <div class="actions">
+    <form class="filters" method="get">
+      <input class="input" type="month" name="month" value="{{ month }}" onchange="this.form.submit()">
+      <select class="input select" name="product" onchange="this.form.submit()">
+        <option value="">All products</option>
+        {% for p in products %}<option value="{{ p.pk }}" {% if product_id == p.pk|stringformat:'s' %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+      </select>
+    </form>
+    <a class="btn btn-primary" href="{% url 'stock:reconcile' %}">{% icon "clipboard" %} Close today</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><span class="ico">{% icon "flame" %}</span><div class="label">Produced</div><div class="value">{{ totals.produced|default:0|num }}</div></div>
+  <div class="kpi tone-info"><span class="ico">{% icon "truck" %}</span><div class="label">Delivered</div><div class="value">{{ totals.delivered|default:0|num }}</div></div>
+  <div class="kpi tone-warning"><span class="ico">{% icon "ban" %}</span><div class="label">Damaged</div><div class="value">{{ totals.damaged|default:0|num }}</div></div>
+  <div class="kpi tone-danger"><span class="ico">{% icon "alert" %}</span><div class="label">Net shortage</div><div class="value">{{ totals.shortage|default:0|num }}</div><div class="meta">{{ totals.shortage_value|default:0|inr }}</div></div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="table table-cards">
+      <thead><tr><th>Date</th><th>Product</th><th class="num">Opening</th><th class="num">Produced</th><th class="num">Delivered</th><th class="num">Expected</th><th class="num">Counted</th><th class="num">Damaged</th><th class="num">Shortage</th><th>By</th></tr></thead>
+      <tbody>
+      {% for r in records %}
+        <tr>
+          <td data-label="Date"><a class="row-link" href="{% url 'stock:reconcile' %}?date={{ r.date|date:'Y-m-d' }}&product={{ r.product_id }}">{{ r.date|date:"D, d M" }}</a></td>
+          <td data-label="Product">{{ r.product.name }}</td>
+          <td class="num" data-label="Opening">{{ r.opening_pieces|num }}</td>
+          <td class="num" data-label="Produced">{{ r.produced_pieces|num }}</td>
+          <td class="num" data-label="Delivered">{{ r.delivered_pieces|num }}</td>
+          <td class="num" data-label="Expected">{{ r.expected_closing_pieces|num }}</td>
+          <td class="num" data-label="Counted">{{ r.closing_pieces|num }}<div class="small muted">{{ r.closing_packets }} pkt + {{ r.closing_loose_pieces }}</div></td>
+          <td class="num" data-label="Damaged">{{ r.damaged_pieces|num }}</td>
+          <td class="num" data-label="Shortage"><span class="badge badge-{{ r.status }}">{% if r.status == 'surplus' %}+{{ r.shortage_abs|num }}{% else %}{{ r.shortage_pieces|num }}{% endif %}</span><div class="small muted">{{ r.shortage_value|absval|inr }}</div></td>
+          <td class="small muted" data-label="By">{{ r.reconciled_by.display_name|default:"—" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="10"><div class="empty">{% icon "clipboard" %}<h3>No closings in this period</h3></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

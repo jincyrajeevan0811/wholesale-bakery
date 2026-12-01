@@ -1,0 +1,42 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Staff pay profiles{% endblock %}
+{% block topbar_title %}Staff pay profiles{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Staff pay profiles</h1><div class="sub">Pay cycle, salary basis and outstanding advances for every staff member.</div></div>
+  <div class="actions">
+    <a class="btn" href="{% url 'finance:advance_create' %}">{% icon "coins" %} Record advance</a>
+    <a class="btn btn-primary" href="{% url 'finance:staff_create' %}">{% icon "plus" %} Add staff</a>
+  </div>
+</div>
+<div class="card">
+  <div class="card-head">
+    <div class="chips">
+      <a class="chip {% if status == 'active' %}active{% endif %}" href="?status=active">Active</a>
+      <a class="chip {% if status == 'all' %}active{% endif %}" href="?status=all">All</a>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="table table-cards">
+      <thead><tr><th>Name</th><th>Cycle</th><th class="num">Monthly salary</th><th class="num">Daily rate</th><th class="num">Outstanding advance</th><th></th></tr></thead>
+      <tbody>
+      {% for s, outstanding in rows %}
+        <tr>
+          <td data-label="Name"><a class="row-link" href="{% url 'finance:staff_detail' s.pk %}">{{ s.full_name }}</a><div class="small muted">{{ s.designation }}{% if s.user %} · login: {{ s.user.username }}{% endif %}{% if not s.is_active %} · inactive{% endif %}</div></td>
+          <td data-label="Cycle"><span class="badge plain {% if s.pay_cycle == 'ten_day' %}badge-info{% else %}badge-success{% endif %}">{% if s.pay_cycle == 'ten_day' %}10-day{% else %}Monthly{% endif %}</span></td>
+          <td class="num" data-label="Monthly salary">{{ s.monthly_salary|inr }}</td>
+          <td class="num" data-label="Daily rate">{% if s.daily_rate %}{{ s.daily_rate|inr }}{% else %}<span class="muted">prorated</span>{% endif %}</td>
+          <td class="num" data-label="Outstanding advance">{% if outstanding > 0 %}<span class="text-warning strong">{{ outstanding|inr }}</span>{% else %}—{% endif %}</td>
+          <td class="right nowrap" data-label="">
+            <a class="btn btn-sm" href="{% url 'finance:salary_create' s.pk %}">{% icon "wallet" %} Pay</a>
+            <a class="btn btn-sm btn-ghost" href="{% url 'finance:staff_edit' s.pk %}">{% icon "edit" %}</a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6"><div class="empty">{% icon "user" %}<h3>No staff profiles yet</h3></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

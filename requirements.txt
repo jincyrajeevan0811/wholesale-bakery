@@ -1,0 +1,6 @@
+Django>=5.2,<6.0
+Pillow>=10.0
+requests>=2.31
+# Optional – production server and PostgreSQL
+gunicorn>=22.0
+psycopg[binary]>=3.1

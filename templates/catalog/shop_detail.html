@@ -1,0 +1,86 @@
+{% extends "layouts/admin.html" %}
+{% block title %}{{ shop.name }}{% endblock %}
+{% block topbar_title %}Shop · {{ shop.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'catalog:shop_list' %}">{% icon "left" %} Shops</a>
+    <h1>{{ shop.name }} {% if not shop.is_active %}<span class="badge badge-muted">Inactive</span>{% endif %}</h1>
+    <div class="sub">{% icon "map" %} {{ shop.route|default:"No route" }}{% if shop.area %} · {{ shop.area }}{% endif %}{% if shop.owner_name %} · {{ shop.owner_name }}{% endif %}</div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'delivery:create_admin' %}?shop={{ shop.pk }}">{% icon "plus" %} Record delivery</a>
+    <a class="btn btn-primary" href="{% url 'catalog:shop_edit' shop.pk %}">{% icon "edit" %} Edit shop</a>
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head"><div><h2>Daily delivery totals</h2><div class="sub">Last 30 delivery days · open a day for the timestamped drill-down</div></div></div>
+    <div class="table-wrap">
+      <table class="table table-cards">
+        <thead><tr><th>Date</th><th class="num">Drops</th><th class="num">Packets</th><th class="num">Loose</th><th class="num">Pieces</th><th class="num">Amount</th><th></th></tr></thead>
+        <tbody>
+        {% for d in daily %}
+          <tr>
+            <td data-label="Date"><strong>{{ d.delivery_date|date:"D, d M Y" }}</strong></td>
+            <td class="num" data-label="Drops">{{ d.drops }}</td>
+            <td class="num" data-label="Packets">{{ d.packets|num }}</td>
+            <td class="num" data-label="Loose">{{ d.loose|num }}</td>
+            <td class="num" data-label="Pieces">{{ d.pieces|num }}</td>
+            <td class="num" data-label="Amount">{{ d.amount|inr }}</td>
+            <td class="right" data-label=""><a class="btn btn-sm" href="{% url 'delivery:shop_day' shop.pk d.delivery_date|date:'Y-m-d' %}">{% icon "clock" %} Times</a></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7"><div class="empty">{% icon "truck" %}<h3>No deliveries yet</h3></div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-head"><h2>Contacts &amp; WhatsApp</h2></div>
+      <div class="card-body">
+        {% if shop.whatsapp_group_name or shop.whatsapp_group_link %}
+          <div class="list-tile" style="padding:0 0 .75rem">
+            <span class="tile-ico" style="background:#e7f8dc;color:#128c4a">{% icon "chat" %}</span>
+            <div class="grow"><div class="title">{{ shop.whatsapp_group_name|default:"WhatsApp group" }}</div>
+              <div class="meta">{% if shop.send_bill_to_group %}Receives nightly bill{% else %}Bill not sent to group{% endif %}{% if shop.whatsapp_group_id %} · ID set{% endif %}</div></div>
+            {% if shop.whatsapp_group_link %}<a class="btn btn-sm" href="{{ shop.whatsapp_group_link }}" target="_blank" rel="noopener">Open</a>{% endif %}
+          </div>
+        {% endif %}
+        {% for c in shop.contacts.all %}
+          <div class="list-tile" style="padding:.6rem 0">
+            <span class="tile-ico">{% icon "phone" %}</span>
+            <div class="grow"><div class="title">{{ c.phone }}</div><div class="meta">{{ c.name|default:"Contact" }}{% if c.is_whatsapp %} · WhatsApp{% endif %}{% if c.receives_bill %} · gets bill{% endif %}</div></div>
+            <a class="btn btn-sm btn-ghost" href="tel:{{ c.phone }}">{% icon "phone" %}</a>
+          </div>
+        {% empty %}
+          <p class="muted">No phone numbers yet.</p>
+        {% endfor %}
+        <div class="callout mt-2 small">{% icon "clock" %} Auto billing at 1:00 AM is <strong>&nbsp;{% if shop.auto_billing %}on{% else %}off{% endif %}</strong>.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Recent bills</h2></div>
+      {% for b in bills %}
+        <a class="list-tile" style="color:inherit" href="{% url 'billing:detail' b.pk %}">
+          <span class="grow"><span class="title mono">{{ b.bill_no }}</span><span class="meta" style="display:block">{{ b.bill_date|date:"d M Y" }}</span></span>
+          <span class="right"><strong>{{ b.total_amount|inr }}</strong><br><span class="badge badge-{{ b.status }}">{{ b.get_status_display }}</span></span>
+        </a>
+      {% empty %}
+        <div class="empty">{% icon "file" %}<h3>No bills yet</h3></div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% if shop.address or shop.notes %}
+<div class="card"><div class="card-body">
+  {% if shop.address %}<p><strong>Address:</strong> {{ shop.address|linebreaksbr }}</p>{% endif %}
+  {% if shop.notes %}<p class="mb-0"><strong>Notes:</strong> {{ shop.notes|linebreaksbr }}</p>{% endif %}
+</div></div>
+{% endif %}
+{% endblock %}

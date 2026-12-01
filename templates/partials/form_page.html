@@ -1,0 +1,26 @@
+{% extends LAYOUT %}
+{% block title %}{{ title }}{% endblock %}
+{% block topbar_title %}{{ title }}{% endblock %}
+{% block mobile_title %}{{ title }}{% endblock %}
+{% block content %}
+{% if not back_href and back_url %}{% url back_url as back_href %}{% endif %}
+<div class="form-wrap">
+  <div class="page-head">
+    <div>
+      {% if back_href %}<a class="back-link" href="{{ back_href }}">{% icon "left" %} Back</a>{% endif %}
+      <h1>{{ title }}</h1>
+      {% if subtitle %}<div class="sub">{{ subtitle }}</div>{% endif %}
+    </div>
+  </div>
+  <form method="post" {% if multipart %}enctype="multipart/form-data"{% endif %} class="card" novalidate>
+    <div class="card-body">
+      {% csrf_token %}
+      {% include "partials/form_fields.html" with grid_class=narrow|yesno:"one," %}
+      <div class="form-actions">
+        {% if back_href %}<a class="btn btn-ghost" href="{{ back_href }}">Cancel</a>{% endif %}
+        <button class="btn btn-primary" type="submit">{% icon "check" %} {{ submit_label|default:"Save" }}</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

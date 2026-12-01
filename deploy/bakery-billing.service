@@ -1,0 +1,8 @@
+[Unit]
+Description=Wholesale Bakery – nightly shop billing
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/wholesale-bakery
+EnvironmentFile=/srv/wholesale-bakery/.env
+ExecStart=/srv/wholesale-bakery/.venv/bin/python manage.py send_daily_bills

@@ -1,0 +1,11 @@
+<div class="formset-row">
+  {% for h in cf.hidden_fields %}{{ h }}{% endfor %}
+  {% if cf.non_field_errors %}<div class="non-field-errors">{{ cf.non_field_errors }}</div>{% endif %}
+  <div class="form-grid">
+    <div class="field{% if cf.name.errors %} has-error{% endif %}"><label for="{{ cf.name.id_for_label }}">Name / role</label>{{ cf.name }}</div>
+    <div class="field{% if cf.phone.errors %} has-error{% endif %}"><label for="{{ cf.phone.id_for_label }}">Phone</label>{{ cf.phone }}{% for e in cf.phone.errors %}<div class="error">{{ e }}</div>{% endfor %}</div>
+    <div class="field field-check"><label class="check">{{ cf.is_whatsapp }}<span>WhatsApp</span></label></div>
+    <div class="field field-check"><label class="check">{{ cf.receives_bill }}<span>Gets bill</span></label></div>
+    {% if cf.DELETE %}<div class="field field-check"><label class="check" title="Remove this number">{{ cf.DELETE }}<span>Remove</span></label></div>{% endif %}
+  </div>
+</div>

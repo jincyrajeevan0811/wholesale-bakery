@@ -1,0 +1,63 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Raw materials{% endblock %}
+{% block topbar_title %}Raw material stock{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Raw material inward</h1><div class="sub">Maida, oil, sugar, salt and other stock received. Costs flow into the P&amp;L.</div></div>
+  <div class="actions">
+    <form class="filters" method="get">
+      <input class="input" type="month" name="month" value="{{ month }}" onchange="this.form.submit()">
+      <select class="input select" name="material" onchange="this.form.submit()">
+        <option value="">All materials</option>
+        {% for m in materials %}<option value="{{ m.pk }}" {% if material_id == m.pk|stringformat:'s' %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+      </select>
+    </form>
+    <a class="btn btn-primary" href="{% url 'finance:stock_create' %}">{% icon "plus" %} Log incoming stock</a>
+  </div>
+</div>
+
+<div class="grid grid-main">
+  <div class="card">
+    <div class="card-head"><h2>Entries</h2><span class="strong">{{ total|inr }}</span></div>
+    <div class="table-wrap"><table class="table table-cards">
+      <thead><tr><th>Date</th><th>Material</th><th class="num">Quantity</th><th class="num">Unit cost</th><th class="num">Total</th><th>Supplier / invoice</th><th></th></tr></thead>
+      <tbody>
+      {% for e in page_obj %}
+        <tr>
+          <td data-label="Date">{{ e.date|date:"d M Y" }}</td>
+          <td data-label="Material"><strong>{{ e.material.name }}</strong>{% if e.notes %}<div class="small muted">{{ e.notes }}</div>{% endif %}</td>
+          <td class="num" data-label="Quantity">{{ e.quantity|floatformat:"-2" }} {{ e.unit }}</td>
+          <td class="num" data-label="Unit cost">{% if e.unit_cost is not None %}{{ e.unit_cost|inr }}{% else %}—{% endif %}</td>
+          <td class="num strong" data-label="Total">{{ e.total_cost|default:0|inr }}</td>
+          <td data-label="Supplier / invoice">{{ e.supplier|default:"—" }}{% if e.invoice_no %}<div class="small muted mono">#{{ e.invoice_no }}</div>{% endif %}</td>
+          <td class="right" data-label=""><a class="btn btn-sm btn-ghost" href="{% url 'finance:stock_edit' e.pk %}">{% icon "edit" %}</a></td>
+        </tr>
+      {% empty %}<tr><td colspan="7"><div class="empty">{% icon "box" %}<h3>No stock received in this period</h3></div></td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    {% include "partials/pagination.html" %}
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-head"><h2>Totals by material</h2></div>
+      <div class="card-body stat-list">
+        {% for t in totals_by_material %}
+          <div class="stat-row"><span class="k"><strong>{{ t.material__name }}</strong><br><span class="small muted">{{ t.qty|floatformat:"-2" }} {{ t.unit }}</span></span><span class="v">{{ t.amount|default:0|inr }}</span></div>
+        {% empty %}<p class="muted mb-0">No entries.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Stock items</h2><a class="btn btn-sm" href="{% url 'finance:material_create' %}">{% icon "plus" %} Add</a></div>
+      {% for m in materials %}
+        <div class="list-tile">
+          <span class="tile-ico">{% icon "box" %}</span>
+          <div class="grow"><div class="title">{{ m.name }}</div><div class="meta">per {{ m.get_unit_display }}{% if not m.is_active %} · inactive{% endif %}</div></div>
+          <a class="btn btn-sm btn-ghost" href="{% url 'finance:stock_create' %}?material={{ m.pk }}" title="Log stock">{% icon "plus" %}</a>
+          <a class="btn btn-sm btn-ghost" href="{% url 'finance:material_edit' m.pk %}">{% icon "edit" %}</a>
+        </div>
+      {% empty %}<div class="empty">{% icon "box" %}<h3>No materials</h3></div>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

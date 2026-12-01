@@ -1,0 +1,37 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Master targets{% endblock %}
+{% block topbar_title %}Master targets{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Daily targets</h1><div class="sub">Targets are dated so past production (and future incentives) always use the target that applied that day.</div></div>
+  <a class="btn btn-primary" href="{% url 'production:target_create' %}">{% icon "plus" %} Set target</a>
+</div>
+<div class="card">
+  <div class="card-head">
+    <div class="chips">
+      <a class="chip {% if show == 'current' %}active{% endif %}" href="?show=current">Current</a>
+      <a class="chip {% if show == 'all' %}active{% endif %}" href="?show=all">All history</a>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="table table-cards">
+      <thead><tr><th>Master</th><th>Product</th><th class="num">Target / day</th><th>Effective</th><th class="num">Incentive / extra pc</th><th>Notes</th><th></th></tr></thead>
+      <tbody>
+      {% for t in targets %}
+        <tr>
+          <td data-label="Master"><strong>{{ t.master.display_name }}</strong></td>
+          <td data-label="Product">{{ t.product.name }}</td>
+          <td class="num strong" data-label="Target / day">{{ t.target_pieces|num }} pcs</td>
+          <td data-label="Effective">{{ t.effective_from|date:"d M Y" }} → {% if t.effective_to %}{{ t.effective_to|date:"d M Y" }}{% else %}<span class="badge badge-success">ongoing</span>{% endif %}</td>
+          <td class="num" data-label="Incentive / extra pc">{% if t.incentive_per_extra_piece %}{{ t.incentive_per_extra_piece|inr }}{% else %}—{% endif %}</td>
+          <td class="small muted" data-label="Notes">{{ t.notes|default:"" }}</td>
+          <td class="right" data-label=""><a class="btn btn-sm" href="{% url 'production:target_edit' t.pk %}">{% icon "edit" %} Edit</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7"><div class="empty">{% icon "target" %}<h3>No targets</h3><p>Set a daily target (e.g. 1,500 pieces) for each master.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

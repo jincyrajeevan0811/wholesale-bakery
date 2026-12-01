@@ -1,0 +1,86 @@
+{% extends "layouts/mobile.html" %}
+{% block title %}My production{% endblock %}
+{% block mobile_title %}Today's production{% endblock %}
+{% block content %}
+<div class="eyebrow mb-1">{{ day|date:"l, d F" }}</div>
+
+{% for p in progress %}
+<div class="card mb-2">
+  <div class="card-body" style="display:flex;gap:1.1rem;align-items:center">
+    <div class="ring {% if p.percent >= 100 %}done{% endif %}" style="--p: {{ p.bar_percent }}">
+      <div><span><strong>{{ p.percent }}%</strong><small>of target</small></span></div>
+    </div>
+    <div style="flex:1;min-width:0">
+      <h2>{{ p.product.name }}</h2>
+      <div class="stat-list mt-1">
+        <div class="stat-row"><span class="k">Target</span><span class="v">{% if p.target %}{{ p.target|num }} pcs{% else %}—{% endif %}</span></div>
+        <div class="stat-row"><span class="k">Logged</span><span class="v text-brand">{{ p.produced|num }} pcs</span></div>
+        {% if p.extra %}
+        <div class="stat-row"><span class="k">Above target</span><span class="v text-success">+{{ p.extra|num }}</span></div>
+        {% else %}
+        <div class="stat-row"><span class="k">Remaining</span><span class="v">{{ p.remaining|num }}</span></div>
+        {% endif %}
+      </div>
+      <div class="small muted mt-1">{{ p.verified|num }} verified · {{ p.pending|num }} pending</div>
+    </div>
+  </div>
+</div>
+{% empty %}
+<div class="callout warn mb-2">{% icon "alert" %} <span>No daily target is set for you today. You can still log production – ask the admin to set your target.</span></div>
+{% endfor %}
+
+<form method="post" enctype="multipart/form-data" class="card mb-2" novalidate>
+  {% csrf_token %}
+  <div class="card-head"><h2>{% icon "plus" %} Log production</h2><span class="sub">Add a photo or note as proof</span></div>
+  <div class="card-body">
+    {% if form.non_field_errors %}<div class="non-field-errors">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="form-grid">
+      {% include "partials/field.html" with field=form.product %}
+      {% include "partials/field.html" with field=form.shift %}
+      <div class="field span-2{% if form.quantity_pieces.errors %} has-error{% endif %}">
+        <label for="{{ form.quantity_pieces.id_for_label }}">Pieces produced <span class="req">*</span></label>
+        <input type="number" name="{{ form.quantity_pieces.html_name }}" id="{{ form.quantity_pieces.id_for_label }}" class="input input-lg" min="1" inputmode="numeric" placeholder="0" value="{{ form.quantity_pieces.value|default_if_none:'' }}" required>
+        {% for e in form.quantity_pieces.errors %}<div class="error">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="field span-2{% if form.proof_image.errors %} has-error{% endif %}">
+        <label for="{{ form.proof_image.id_for_label }}">{% icon "camera" %} Proof photo</label>
+        {{ form.proof_image }}
+        <div class="help">Take a photo of the stack or production slip.</div>
+        {% for e in form.proof_image.errors %}<div class="error">{{ e }}</div>{% endfor %}
+      </div>
+      {% include "partials/field.html" with field=form.batch_no %}
+      {% include "partials/field.html" with field=form.proof_note %}
+    </div>
+    <button class="btn btn-primary btn-lg btn-block mt-2" type="submit">{% icon "check" %} Submit for verification</button>
+  </div>
+</form>
+
+<div class="card mb-2">
+  <div class="card-head"><h2>Today's entries</h2><span class="sub">{{ entries|length }} entr{{ entries|length|pluralize:"y,ies" }}</span></div>
+  {% for e in entries %}
+    <div class="list-tile">
+      {% if e.proof_image %}<img class="thumb-sm" src="{% url 'production:proof' e.pk %}" alt="Proof">{% else %}<span class="tile-ico">{% icon "file" %}</span>{% endif %}
+      <div class="grow">
+        <div class="title">{{ e.quantity_pieces|num }} pcs · {{ e.product.name }}</div>
+        <div class="meta">{{ e.get_shift_display }} · {{ e.created_at|date:"h:i A" }}{% if e.batch_no %} · #{{ e.batch_no }}{% endif %}</div>
+        {% if e.review_note %}<div class="meta">“{{ e.review_note }}”</div>{% endif %}
+      </div>
+      <div class="right">
+        <span class="badge badge-{{ e.status }}">{{ e.get_status_display }}</span>
+        {% if e.is_editable_by_master %}<div class="mt-1"><a class="btn btn-sm btn-ghost" href="{% url 'production:master_log_edit' e.pk %}">{% icon "edit" %}</a></div>{% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <div class="empty">{% icon "flame" %}<h3>Nothing logged yet today</h3><p>Your entries will appear here.</p></div>
+  {% endfor %}
+</div>
+
+{% if week %}
+<div class="card">
+  <div class="card-head"><h2>Last 7 days</h2></div>
+  <div class="card-body stat-list">
+    {% for w in week %}<div class="stat-row"><span class="k">{{ w.production_date|date:"D, d M" }}</span><span class="v">{{ w.total|num }} pcs</span></div>{% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

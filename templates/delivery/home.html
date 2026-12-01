@@ -1,0 +1,49 @@
+{% extends "layouts/mobile.html" %}
+{% block title %}Deliveries{% endblock %}
+{% block mobile_title %}Record delivery{% endblock %}
+{% block content %}
+<div class="kpis" style="grid-template-columns:repeat(3,1fr);gap:.6rem">
+  <div class="kpi" style="padding:.75rem"><div class="label">Drops</div><div class="value" style="font-size:1.3rem">{{ totals.drops|default:0 }}</div></div>
+  <div class="kpi" style="padding:.75rem"><div class="label">Packets</div><div class="value" style="font-size:1.3rem">{{ totals.packets|default:0|num }}</div></div>
+  <div class="kpi" style="padding:.75rem"><div class="label">Pieces</div><div class="value" style="font-size:1.3rem">{{ totals.pieces|default:0|num }}</div></div>
+</div>
+
+<form method="post" class="card mb-2" novalidate>
+  {% csrf_token %}
+  <div class="card-head"><h2>{% icon "truck" %} New delivery</h2><span class="sub">{{ day|date:"D, d M" }} · time is recorded automatically</span></div>
+  <div class="card-body">
+    {% include "delivery/_form_body.html" %}
+    <button class="btn btn-primary btn-lg btn-block mt-2" type="submit">{% icon "check" %} Save delivery</button>
+  </div>
+</form>
+
+{% if per_shop %}
+<div class="card mb-2">
+  <div class="card-head"><h2>Today by shop</h2></div>
+  {% for s in per_shop %}
+    <div class="list-tile">
+      <span class="tile-ico">{% icon "store" %}</span>
+      <div class="grow"><div class="title">{{ s.shop__name }}</div><div class="meta">{{ s.drops }} drop{{ s.drops|pluralize }}</div></div>
+      <div class="right"><strong>{{ s.packets|num }} pkt{% if s.loose %} + {{ s.loose }} pcs{% endif %}</strong><div class="meta">{{ s.pieces|num }} pcs</div></div>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-head"><h2>My entries today</h2></div>
+  {% for e in entries %}
+    <div class="list-tile {% if e.is_void %}muted{% endif %}">
+      <div style="text-align:center;min-width:64px"><div class="mono strong">{{ e.created_at|date:"h:i" }}</div><div class="small muted">{{ e.created_at|date:"A" }}</div></div>
+      <div class="grow">
+        <div class="title" {% if e.is_void %}style="text-decoration:line-through"{% endif %}>{{ e.shop.name }}</div>
+        <div class="meta">{{ e.display_quantity }} {{ e.product.name }} = {{ e.total_pieces|num }} pcs{% if e.was_edited %} · edited {{ e.updated_at|date:"h:i A" }}{% endif %}</div>
+        {% if e.is_void %}<div class="meta text-danger">Voided: {{ e.void_reason }}</div>{% endif %}
+      </div>
+      {% if e.is_editable_today %}<a class="btn btn-sm btn-ghost" href="{% url 'delivery:edit' e.pk %}">{% icon "edit" %}</a>{% endif %}
+    </div>
+  {% empty %}
+    <div class="empty">{% icon "truck" %}<h3>No deliveries yet today</h3></div>
+  {% endfor %}
+</div>
+{% endblock %}

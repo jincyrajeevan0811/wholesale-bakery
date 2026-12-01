@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block body %}
+<div class="auth">
+  <section class="auth-art">
+    <div class="brand" style="display:flex;align-items:center;gap:.7rem">
+      <span class="brand-mark">{{ COMPANY_NAME|slice:":1" }}</span>
+      <strong>{{ COMPANY_NAME }}</strong>
+    </div>
+    <div>
+      <div class="eyebrow" style="color:#ffd79a">Wholesale bakery operations</div>
+      <h1 class="mt-1">Every roti counted, every rupee tracked.</h1>
+      <p class="mt-2">Production targets with proof, timestamped shop deliveries, nightly stock closing, automatic WhatsApp bills, salaries and profit &amp; loss — in one place.</p>
+      <div class="auth-feats">
+        <div>{% icon "flame" %} Master targets &amp; verified production</div>
+        <div>{% icon "truck" %} Packets + loose pieces, to the second</div>
+        <div>{% icon "clipboard" %} Nightly shortage detection</div>
+        <div>{% icon "chart" %} Sales vs expenses vs salaries</div>
+      </div>
+    </div>
+    <small style="color:#e9c7a6">{{ COMPANY_TAGLINE }}</small>
+  </section>
+
+  <section class="auth-form">
+    <div class="auth-card">
+      <div class="mb-2">
+        <h1>Welcome back</h1>
+        <p class="muted">Sign in with the username given by your admin.</p>
+      </div>
+      <form method="post" class="card" novalidate>
+        <div class="card-body">
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="non-field-errors">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+          <div class="form-grid one">
+            <div class="field">
+              <label for="{{ form.username.id_for_label }}">Username</label>
+              {{ form.username }}
+            </div>
+            <div class="field">
+              <label for="{{ form.password.id_for_label }}">Password</label>
+              {{ form.password }}
+            </div>
+          </div>
+          <input type="hidden" name="next" value="{{ next }}">
+          <button class="btn btn-primary btn-lg btn-block mt-2" type="submit">Sign in {% icon "right" %}</button>
+        </div>
+      </form>
+      <p class="muted small center mt-2">Masters and delivery staff go straight to their own screen after signing in.</p>
+    </div>
+  </section>
+</div>
+{% endblock %}

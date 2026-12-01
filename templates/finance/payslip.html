@@ -1,0 +1,65 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Payslip · {{ record.staff.full_name }}{% endblock %}
+{% block topbar_title %}Payslip{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <div>
+    <a class="back-link" href="{% url 'finance:salary_run' %}?month={{ record.period_start|date:'Y-m' }}">{% icon "left" %} Salary run</a>
+    <h1>Payslip</h1>
+  </div>
+  <div class="actions">
+    <button class="btn" type="button" onclick="window.print()">{% icon "printer" %} Print</button>
+    {% if record.status == "draft" %}
+      <a class="btn" href="{% url 'finance:salary_edit' record.pk %}">{% icon "edit" %} Edit</a>
+      <form method="post" action="{% url 'finance:salary_mark_paid' record.pk %}" class="inline">{% csrf_token %}
+        <button class="btn btn-success" type="submit">{% icon "check" %} Mark paid</button></form>
+    {% else %}
+      <form method="post" action="{% url 'finance:salary_reopen' record.pk %}" class="inline" data-confirm="Reopen this paid salary as a draft?">{% csrf_token %}
+        <button class="btn btn-ghost" type="submit">Reopen</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card doc">
+  <div class="card-body">
+    <div class="doc-head">
+      <div><div class="doc-title">{{ COMPANY_NAME }}</div><div class="muted small">Salary slip</div></div>
+      <div class="right"><span class="badge badge-{{ record.status }}">{{ record.get_status_display }}</span>
+        {% if record.paid_on %}<div class="small mt-1">Paid {{ record.paid_on|date:"d M Y" }} · {{ record.get_payment_mode_display }}</div>{% endif %}</div>
+    </div>
+    <div class="grid grid-2">
+      <div class="stat-list">
+        <div class="stat-row"><span class="k">Employee</span><span class="v">{{ record.staff.full_name }}</span></div>
+        <div class="stat-row"><span class="k">Designation</span><span class="v">{{ record.staff.designation|default:"—" }}</span></div>
+        <div class="stat-row"><span class="k">Pay cycle</span><span class="v">{{ record.get_pay_cycle_display }}</span></div>
+      </div>
+      <div class="stat-list">
+        <div class="stat-row"><span class="k">Period</span><span class="v">{{ period_label }}</span></div>
+        <div class="stat-row"><span class="k">Payable days</span><span class="v">{{ record.payable_days|floatformat:"-1" }}{% if record.unpaid_leave_days %} ({{ record.unpaid_leave_days|floatformat:"-1" }} unpaid){% endif %}</span></div>
+        <div class="stat-row"><span class="k">Daily rate used</span><span class="v">{{ record.daily_rate_used|inr }}</span></div>
+      </div>
+    </div>
+
+    <div class="grid grid-2 mt-3">
+      <div>
+        <h3 class="mb-1">Earnings</h3>
+        <div class="stat-list">
+          <div class="stat-row"><span class="k">Base pay</span><span class="v">{{ record.base_amount|inr }}</span></div>
+          <div class="stat-row"><span class="k">Bonus / incentive</span><span class="v">{{ record.bonus|inr }}</span></div>
+          <div class="stat-row total"><span class="k">Gross</span><span class="v">{{ record.gross_pay|inr }}</span></div>
+        </div>
+      </div>
+      <div>
+        <h3 class="mb-1">Deductions</h3>
+        <div class="stat-list">
+          <div class="stat-row"><span class="k">Advance recovered</span><span class="v">{{ record.advance_deduction|inr }}</span></div>
+          <div class="stat-row"><span class="k">Other deductions</span><span class="v">{{ record.other_deductions|inr }}</span></div>
+          <div class="stat-row total"><span class="k">Net pay</span><span class="v text-success">{{ record.net_pay|inr }}</span></div>
+        </div>
+      </div>
+    </div>
+    {% if record.calculation_note %}<p class="small muted mt-2">Calculation: {{ record.calculation_note }}</p>{% endif %}
+    <p class="small muted mb-0">Outstanding advance after this payslip: <strong>{{ outstanding_after|inr }}</strong>{% if record.notes %} · Note: {{ record.notes }}{% endif %}</p>
+  </div>
+</div>
+{% endblock %}

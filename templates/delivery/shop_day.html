@@ -1,0 +1,76 @@
+{% extends "layouts/admin.html" %}
+{% block title %}{{ shop.name }} · {{ day|date:"d M" }}{% endblock %}
+{% block topbar_title %}Delivery drill-down{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a class="back-link" href="{% url 'delivery:summary' %}?date={{ day|date:'Y-m-d' }}">{% icon "left" %} All shops</a>
+    <h1>{{ shop.name }}</h1>
+    <div class="sub">{{ day|date:"l, d F Y" }} · every drop with its exact recorded and updated time — use these to check against shop CCTV.</div>
+  </div>
+  <div class="actions">
+    <div class="date-nav">
+      <a class="btn btn-ghost btn-sm" href="{% url 'delivery:shop_day' shop.pk prev_day|date:'Y-m-d' %}">{% icon "left" %} {{ prev_day|date:"d M" }}</a>
+      <a class="btn btn-ghost btn-sm" href="{% url 'delivery:shop_day' shop.pk next_day|date:'Y-m-d' %}">{{ next_day|date:"d M" }} {% icon "right" %}</a>
+    </div>
+    <a class="btn" href="{% url 'catalog:shop_detail' shop.pk %}">{% icon "store" %} Shop</a>
+    <a class="btn btn-primary" href="{% url 'delivery:create_admin' %}?shop={{ shop.pk }}&date={{ day|date:'Y-m-d' }}">{% icon "plus" %} Add drop</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi hero"><span class="ico">{% icon "package" %}</span><div class="label">Combined today</div>
+    <div class="value">{{ totals.packets|default:0|num }} pkt{% if totals.loose %} + {{ totals.loose }} pcs{% endif %}</div>
+    <div class="meta">{{ totals.pieces|default:0|num }} pieces · {{ totals.drops|default:0 }} drop{{ totals.drops|pluralize }}</div></div>
+  <div class="kpi"><span class="ico">{% icon "rupee" %}</span><div class="label">Bill value</div><div class="value">{{ totals.amount|default:0|inr }}</div></div>
+  {% for p in per_product %}
+  <div class="kpi tone-info"><span class="ico">{% icon "layers" %}</span><div class="label">{{ p.product__name }}</div><div class="value">{{ p.pieces|num }}</div><div class="meta">{{ p.pieces|pkts:p.product__pieces_per_packet }}</div></div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>{% icon "clock" %} Timeline</h2><span class="sub">Times shown in {{ TIME_ZONE|default:"local time" }} to the second</span></div>
+  <div class="card-body">
+    <ul class="timeline">
+    {% for log in logs %}
+      <li class="{% if log.is_void %}void{% endif %}">
+        <span class="dot">{% if log.is_void %}{% icon "x" %}{% else %}{% icon "truck" %}{% endif %}</span>
+        <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+          <div>
+            <div class="time">{{ log.created_at|date:"h:i:s A" }}</div>
+            <div class="strong" {% if log.is_void %}style="text-decoration:line-through"{% endif %}>{{ log.display_quantity }} {{ log.product.name }} = {{ log.total_pieces|num }} pcs · {{ log.amount|inr }}</div>
+            <div class="meta">by {{ log.delivery_boy.display_name }} · entry #{{ log.pk }}{% if log.note %} · “{{ log.note }}”{% endif %}</div>
+            <div class="meta">Recorded {{ log.created_at|date:"d M Y, h:i:s A" }}{% if log.was_edited %} · <span class="text-warning strong">Last updated {{ log.updated_at|date:"d M Y, h:i:s A" }}{% if log.updated_by %} by {{ log.updated_by.display_name }}{% endif %}</span>{% endif %}</div>
+            {% if log.is_void %}<div class="meta text-danger">Voided: {{ log.void_reason }}</div>{% endif %}
+          </div>
+          {% if not log.is_void %}
+          <div class="actions no-print" style="align-items:flex-start">
+            <a class="btn btn-sm" href="{% url 'delivery:edit' log.pk %}">{% icon "edit" %} Edit</a>
+            <form method="post" action="{% url 'delivery:void' log.pk %}" class="inline" style="display:flex;gap:.35rem" data-confirm="Void this delivery? It will be excluded from stock and bills.">
+              {% csrf_token %}
+              <input class="input" style="min-height:34px;padding:.3rem .55rem;font-size:.8rem;width:150px" name="reason" placeholder="Reason" required>
+              <button class="btn btn-sm btn-danger" type="submit">{% icon "ban" %} Void</button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+        {% with changes=log.changes.all %}
+        {% if changes|length > 1 or log.is_void %}
+        <div class="change-log">
+          {% for c in changes %}
+            <div><strong>{{ c.get_action_display }}</strong> · <span class="mono">{{ c.changed_at|date:"d M, h:i:s A" }}</span> · {{ c.changed_by.display_name|default:"system" }}
+              {% for field, before, after in c.diff %}{% if c.action != "created" %}<br>&nbsp;&nbsp;{{ field }}: <span class="text-danger">{{ before }}</span> → <span class="text-success">{{ after }}</span>{% endif %}{% endfor %}
+              {% if c.reason %}<br>&nbsp;&nbsp;Reason: {{ c.reason }}{% endif %}
+            </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+      </li>
+    {% empty %}
+      <li><div class="empty">{% icon "truck" %}<h3>No deliveries to {{ shop.name }} on this day</h3></div></li>
+    {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

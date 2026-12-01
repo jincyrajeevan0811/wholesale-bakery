@@ -1,0 +1,36 @@
+{% if form.non_field_errors %}<div class="non-field-errors">{{ form.non_field_errors }}</div>{% endif %}
+<div class="form-grid">
+  {% if form.delivery_date %}{% include "partials/field.html" with field=form.delivery_date %}{% endif %}
+  {% if form.delivery_boy %}{% include "partials/field.html" with field=form.delivery_boy %}{% endif %}
+  <div class="span-2">{% include "partials/field.html" with field=form.shop %}</div>
+  <div class="span-2">{% include "partials/field.html" with field=form.product %}</div>
+  <div class="field{% if form.packets.errors %} has-error{% endif %}">
+    <label for="{{ form.packets.id_for_label }}">Packets</label>
+    <input type="number" name="{{ form.packets.html_name }}" id="{{ form.packets.id_for_label }}" class="input input-lg" min="0" inputmode="numeric" placeholder="0" value="{{ form.packets.value|default_if_none:'' }}" data-calc="packets">
+    <div class="chips mt-1">
+      <button type="button" class="chip" data-add-packets="1">+1</button>
+      <button type="button" class="chip" data-add-packets="2">+2</button>
+      <button type="button" class="chip" data-add-packets="5">+5</button>
+    </div>
+    {% for e in form.packets.errors %}<div class="error">{{ e }}</div>{% endfor %}
+  </div>
+  <div class="field{% if form.loose_pieces.errors %} has-error{% endif %}">
+    <label for="{{ form.loose_pieces.id_for_label }}">Loose pieces</label>
+    <input type="number" name="{{ form.loose_pieces.html_name }}" id="{{ form.loose_pieces.id_for_label }}" class="input input-lg" min="0" inputmode="numeric" placeholder="0" value="{{ form.loose_pieces.value|default_if_none:'' }}" data-calc="loose">
+    {% for e in form.loose_pieces.errors %}<div class="error">{{ e }}</div>{% endfor %}
+  </div>
+  <div class="span-2">
+    <div class="calc-preview" data-delivery-calc>
+      <div>
+        <div class="small muted">Total pieces</div>
+        <div class="big" data-out="total">0</div>
+        <div class="formula" data-out="formula"></div>
+      </div>
+      <div class="right">
+        <div class="small muted">Value</div>
+        <div class="strong" data-out="amount">₹0.00</div>
+      </div>
+    </div>
+  </div>
+  <div class="span-2">{% include "partials/field.html" with field=form.note %}</div>
+</div>

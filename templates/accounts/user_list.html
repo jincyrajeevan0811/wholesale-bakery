@@ -1,0 +1,47 @@
+{% extends "layouts/admin.html" %}
+{% block title %}Users & roles{% endblock %}
+{% block topbar_title %}Users & roles{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Users &amp; roles</h1><div class="sub">Admins manage everything; masters and delivery boys only see their own screen.</div></div>
+  <div class="actions">
+    <a class="btn" href="{% url 'accounts:user_create' %}?role=master">{% icon "flame" %} Add master</a>
+    <a class="btn" href="{% url 'accounts:user_create' %}?role=delivery">{% icon "truck" %} Add delivery boy</a>
+    <a class="btn btn-primary" href="{% url 'accounts:user_create' %}?role=admin">{% icon "plus" %} Add admin</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div class="chips">
+      <a class="chip {% if not role %}active{% endif %}" href="{% qs role='' page='' %}">All</a>
+      {% for value, label in roles %}<a class="chip {% if role == value %}active{% endif %}" href="{% qs role=value page='' %}">{{ label }}</a>{% endfor %}
+    </div>
+    <form class="filters" method="get">
+      {% if role %}<input type="hidden" name="role" value="{{ role }}">{% endif %}
+      <input class="input" type="search" name="q" value="{{ q }}" placeholder="Search name, phone…">
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table class="table table-cards">
+      <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Phone</th><th>Last login</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for u in page_obj %}
+        <tr>
+          <td data-label="Name"><span style="display:inline-flex;align-items:center;gap:.6rem"><span class="avatar">{{ u.initials }}</span><strong>{{ u.display_name }}</strong></span></td>
+          <td data-label="Username" class="mono">{{ u.username }}</td>
+          <td data-label="Role"><span class="badge plain {% if u.is_admin_role %}badge-info{% elif u.role == 'master' %}badge-warning{% else %}badge-success{% endif %}">{{ u.get_role_display }}</span></td>
+          <td data-label="Phone">{{ u.phone|default:"—" }}</td>
+          <td data-label="Last login" class="muted">{{ u.last_login|date:"d M, h:i A"|default:"Never" }}</td>
+          <td data-label="Status">{% if u.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-muted">Disabled</span>{% endif %}</td>
+          <td class="right" data-label=""><a class="btn btn-sm" href="{% url 'accounts:user_edit' u.pk %}">{% icon "edit" %} Edit</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7"><div class="empty">{% icon "users" %}<h3>No users found</h3></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

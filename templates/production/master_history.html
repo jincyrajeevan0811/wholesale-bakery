@@ -1,0 +1,20 @@
+{% extends "layouts/mobile.html" %}
+{% block title %}My entries{% endblock %}
+{% block mobile_title %}My production history{% endblock %}
+{% block content %}
+<div class="card">
+  {% for e in page_obj %}
+    {% ifchanged e.production_date %}<div class="card-head" style="background:var(--surface-2)"><strong>{{ e.production_date|date:"l, d M Y" }}</strong></div>{% endifchanged %}
+    <div class="list-tile">
+      <div class="grow">
+        <div class="title">{{ e.quantity_pieces|num }} pcs · {{ e.product.name }}</div>
+        <div class="meta">{{ e.get_shift_display }} · logged {{ e.created_at|date:"h:i A" }}{% if e.review_note %} · “{{ e.review_note }}”{% endif %}</div>
+      </div>
+      <span class="badge badge-{{ e.status }}">{{ e.get_status_display }}</span>
+    </div>
+  {% empty %}
+    <div class="empty">{% icon "history" %}<h3>No entries yet</h3></div>
+  {% endfor %}
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}
