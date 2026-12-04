@@ -10,7 +10,6 @@ pip install -r requirements.txt
 
 [ -f .env ] || cp .env.example .env
 
-python manage.py makemigrations accounts catalog production delivery stock billing finance
 python manage.py migrate
 python manage.py seed_demo --sample-data
 

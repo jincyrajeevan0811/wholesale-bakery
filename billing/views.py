@@ -1,10 +1,15 @@
 import datetime as dt
 
+import hmac
+import os
+
 from django.contrib import messages
+from django.http import HttpResponseForbidden, JsonResponse
+from django.views.decorators.csrf import csrf_exempt
 from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from accounts.decorators import admin_required
 from core.utils import get_date_param, parse_date, today
@@ -58,3 +63,22 @@ def bill_resend(request, pk):
     dispatch_bill(bill)
     messages.info(request, f"Bill {bill.bill_no}: {bill.get_status_display()}.")
     return redirect("billing:detail", pk=bill.pk)
+
+
+@csrf_exempt
+@require_http_methods(["GET", "POST"])
+def cron_daily_bills(request):
+    """
+    Called by Vercel Cron (see vercel.json) around 1:00 AM IST.
+    Vercel sends `Authorization: Bearer <CRON_SECRET>`; any other caller is refused.
+    """
+    secret = os.environ.get("CRON_SECRET", "")
+    supplied = request.headers.get("Authorization", "")
+    if not secret or not hmac.compare_digest(supplied, f"Bearer {secret}"):
+        return HttpResponseForbidden("Forbidden")
+    bill_date = parse_date(request.GET.get("date"), today() - dt.timedelta(days=1))
+    summary = run_daily_billing(bill_date, send=True)
+    return JsonResponse({
+        "date": bill_date.isoformat(), "generated": summary["generated"], "sent": summary["sent"],
+        "skipped": summary["skipped"], "failed": summary["failed"],
+    })

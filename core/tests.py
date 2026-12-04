@@ -156,3 +156,31 @@ class AccessTests(BakeryTestCase):
         log = DeliveryLog.objects.get()
         self.assertEqual(log.total_pieces, 260)
         self.assertEqual(log.changes.count(), 1)
+
+
+class DeploymentTests(BakeryTestCase):
+    def test_cron_requires_secret(self):
+        import os
+        from unittest import mock
+
+        url = reverse("billing:cron_daily")
+        with mock.patch.dict(os.environ, {"CRON_SECRET": "s3cret"}):
+            self.assertEqual(self.client.get(url).status_code, 403)
+            self.assertEqual(self.client.get(url, HTTP_AUTHORIZATION="Bearer wrong").status_code, 403)
+            ok = self.client.get(url, HTTP_AUTHORIZATION="Bearer s3cret")
+            self.assertEqual(ok.status_code, 200)
+            self.assertIn("generated", ok.json())
+
+    def test_database_storage_roundtrip(self):
+        from django.core.files.base import ContentFile
+
+        from core.storage import DatabaseStorage
+
+        storage = DatabaseStorage()
+        name = storage.save("proofs/test.jpg", ContentFile(b"abc123"))
+        self.assertTrue(storage.exists(name))
+        self.assertEqual(storage.size(name), 6)
+        with storage.open(name) as fh:
+            self.assertEqual(fh.read(), b"abc123")
+        storage.delete(name)
+        self.assertFalse(storage.exists(name))

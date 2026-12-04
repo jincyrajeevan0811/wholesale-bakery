@@ -117,14 +117,47 @@
     });
   });
 
-  // Image preview for proof uploads
+  // Proof photos: shrink in the browser (phone photos are 3–8 MB; serverless hosts
+  // reject large uploads) and show a preview.
+  const shrinkImage = (file, maxSide = 1600, quality = 0.82) => new Promise((resolve) => {
+    if (!file.type.startsWith("image/") || file.size < 700 * 1024) return resolve(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        URL.revokeObjectURL(img.src);
+        if (!blob || blob.size >= file.size) return resolve(file);
+        resolve(new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }));
+      }, "image/jpeg", quality);
+    };
+    img.onerror = () => resolve(file);
+    img.src = URL.createObjectURL(file);
+  });
+
   $$("input[type=file][accept^='image']").forEach((input) => {
-    input.addEventListener("change", () => {
+    input.addEventListener("change", async () => {
       const file = input.files?.[0];
       let img = input.parentElement.querySelector("img.upload-preview");
       if (!file) { img?.remove(); return; }
-      if (!img) { img = document.createElement("img"); img.className = "upload-preview proof-thumb mt-1"; input.after(img); }
-      img.src = URL.createObjectURL(file);
+      const form = input.closest("form");
+      const submit = form?.querySelector("[type=submit]");
+      if (submit) submit.disabled = true;
+      try {
+        const small = await shrinkImage(file);
+        if (small !== file && window.DataTransfer) {
+          const dt = new DataTransfer();
+          dt.items.add(small);
+          input.files = dt.files;
+        }
+        if (!img) { img = document.createElement("img"); img.className = "upload-preview proof-thumb mt-1"; input.after(img); }
+        img.src = URL.createObjectURL(input.files[0]);
+      } finally {
+        if (submit) submit.disabled = false;
+      }
     });
   });
 })();

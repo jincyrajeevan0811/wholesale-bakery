@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "bakery/wsgi.py": {
+      "maxDuration": 60
+    }
+  },
+  "crons": [
+    {
+      "path": "/billing/cron/daily/",
+      "schedule": "30 19 * * *"
+    }
+  ]
+}

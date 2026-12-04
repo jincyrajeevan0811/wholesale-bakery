@@ -16,6 +16,11 @@ logs/
 
 # Environment
 .env
+.env.local
+.env*.local
+
+# Vercel
+.vercel/
 
 # Editors / OS
 .vscode/

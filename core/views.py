@@ -82,3 +82,21 @@ def dashboard(request):
         "recon_done": recon_done, "product_count": Product.objects.active().count(),
         "recent_shortages": recent_shortages, "sales_today": money(delivery_totals["amount"]),
     })
+
+
+@admin_required
+def stored_file(request, name):
+    """Admin-only access to a file kept by DatabaseStorage (used by Django admin 'Currently:' links)."""
+    import mimetypes
+
+    from django.http import Http404, HttpResponse
+
+    from core.models import StoredFile
+
+    obj = StoredFile.objects.filter(name=name).first()
+    if obj is None:
+        raise Http404
+    content_type = obj.content_type or mimetypes.guess_type(name)[0] or "application/octet-stream"
+    response = HttpResponse(bytes(obj.content), content_type=content_type)
+    response["Cache-Control"] = "private, max-age=3600"
+    return response

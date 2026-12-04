@@ -38,7 +38,6 @@ Or step by step:
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env
-python manage.py makemigrations accounts catalog production delivery stock billing finance
 python manage.py migrate
 python manage.py seed_demo --sample-data     # optional demo data
 python manage.py runserver
@@ -56,8 +55,8 @@ Then open http://127.0.0.1:8000.
 
 Run the tests with `python manage.py test`.
 
-> Migrations are not committed. Run `makemigrations` once, as shown above, to create them for your
-> database, and commit them if you deploy from this repository.
+> **Deploying for free?** See **[docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md)** for Vercel + a free
+> MySQL-compatible database (TiDB Cloud Starter).
 
 ---
 
@@ -176,6 +175,9 @@ they aren't counted twice.
 ---
 
 ## Production deployment checklist
+
+For Vercel, follow [docs/DEPLOY_VERCEL.md](docs/DEPLOY_VERCEL.md). For your own server:
+
 
 * Set `DJANGO_DEBUG=False`, a strong `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` and
   `DJANGO_CSRF_TRUSTED_ORIGINS`.

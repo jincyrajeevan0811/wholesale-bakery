@@ -80,7 +80,10 @@ class DeliveryLog(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
-        indexes = [models.Index(fields=["delivery_date", "shop"]), models.Index(fields=["delivery_date", "product"])]
+        indexes = [
+            models.Index(fields=["delivery_date", "shop"], name="deliv_day_shop_idx"),
+            models.Index(fields=["delivery_date", "product"], name="deliv_day_product_idx"),
+        ]
 
     def __str__(self):
         return f"{self.shop} · {self.display_quantity} · {self.created_at:%d %b %H:%M}" if self.created_at else str(self.shop)

@@ -39,7 +39,7 @@ class MasterTarget(TimeStampedModel):
 
     class Meta:
         ordering = ["master__first_name", "-effective_from"]
-        indexes = [models.Index(fields=["master", "product", "effective_from"])]
+        indexes = [models.Index(fields=["master", "product", "effective_from"], name="prod_target_lookup_idx")]
 
     def __str__(self):
         return f"{self.master} · {self.product} · {self.target_pieces} pcs/day"
@@ -151,7 +151,7 @@ class ProductionLog(TimeStampedModel):
 
     class Meta:
         ordering = ["-production_date", "-created_at"]
-        indexes = [models.Index(fields=["production_date", "product", "status"])]
+        indexes = [models.Index(fields=["production_date", "product", "status"], name="prod_log_day_status_idx")]
 
     def __str__(self):
         return f"{self.master} · {self.product} · {self.quantity_pieces} pcs · {self.production_date}"
